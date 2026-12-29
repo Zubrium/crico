@@ -1,8 +1,8 @@
-## 1. Design
+## 1. Проектирование
 
-- [x] Record SDK and CLI modules, service registration and transport.
-- [x] Record HCL, file, planning, multi-service and security decisions.
-- [x] Record project identity, deferred plan approval and sensitive output rules.
-- [ ] Complete wire schemas, failure cases and acceptance scenarios after agreement.
+- [x] Описать модули SDK и CLI, регистрацию возможностей сервиса и транспорт.
+- [x] Описать решения по HCL, файлам, планированию, нескольким сервисам и безопасности.
+- [x] Описать идентичность проекта, утверждение отложенного плана и правила передачи чувствительных значений.
+- [ ] Завершить схемы сообщений, описание отказов и сценарии приёмки.
 
-Implementation and CDN integration remain outside this design-only phase.
+Текущий этап охватывает проектирование. Реализация и интеграция CDN выходят за его рамки.

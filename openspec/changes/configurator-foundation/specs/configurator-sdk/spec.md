@@ -1,56 +1,56 @@
 ## ADDED Requirements
 
-### Requirement: Product integration
+### Requirement: Подключение продукта
 
-The Go SDK SHALL let the product register resource schemas, supported operation handlers and actions through an explicit Go API. The product SHALL control business processing and state storage.
+Go SDK должен (SHALL) позволять продукту регистрировать схемы ресурсов, обработчики поддерживаемых операций и действия через явный Go API. Продукт должен управлять предметной обработкой и хранением состояния.
 
-#### Scenario: Discovery
+#### Scenario: Получение возможностей
 
-- **WHEN** a CLI requests capabilities
-- **THEN** the SDK returns the capabilities currently registered by the product
+- **WHEN** CLI запрашивает возможности
+- **THEN** SDK возвращает возможности, зарегистрированные продуктом на момент запроса
 
-#### Scenario: Registration changes
+#### Scenario: Изменение регистрации
 
-- **WHEN** the product changes registration after the listener starts
-- **THEN** the exposed schema version changes and the updated capabilities can be discovered
+- **WHEN** продукт меняет регистрацию после начала приёма подключений
+- **THEN** версия доступной схемы меняется и новые возможности доступны для запроса
 
-### Requirement: Listener lifecycle
+### Requirement: Управление приёмом подключений
 
-The product SHALL explicitly start and stop the SDK listener at its configured address. The product MAY run without the listener.
+Продукт должен (SHALL) явно запускать и останавливать приём подключений SDK по настроенному адресу. Продукт может работать без этого интерфейса.
 
-#### Scenario: Disabled listener
+#### Scenario: Приём подключений отключён
 
-- **WHEN** the product does not start the listener
-- **THEN** the product can continue running without a configuration endpoint
+- **WHEN** продукт не запускает приём подключений
+- **THEN** продукт продолжает работать без точки настройки
 
-### Requirement: Product state ownership
+### Requirement: Владение состоянием продукта
 
-The SDK SHALL use product-provided handlers to obtain and change state. The product SHALL decide where and how to store that state and SHALL return opaque identifiers for resources.
+SDK должен (SHALL) использовать обработчики продукта для чтения и изменения состояния. Продукт должен определять способ хранения состояния и возвращать непрозрачные идентификаторы ресурсов.
 
-#### Scenario: State access
+#### Scenario: Чтение состояния
 
-- **WHEN** an operation needs current state
-- **THEN** the SDK uses the registered product handler
+- **WHEN** операции требуется текущее состояние
+- **THEN** SDK вызывает зарегистрированный обработчик продукта
 
-### Requirement: Schema revision
+### Requirement: Версия схемы
 
-A plan SHALL be bound to the schema version used to create it. The SDK SHALL reject application when the registration version has changed.
+План должен (SHALL) быть связан с версией схемы, по которой его создали. SDK должен отклонять применение при изменении версии регистрации.
 
-#### Scenario: Registration changed after planning
+#### Scenario: Регистрация изменилась после планирования
 
-- **WHEN** the product changes its registered schema after a plan was created
-- **THEN** applying the plan reports that a new plan is required
+- **WHEN** продукт меняет зарегистрированную схему после создания плана
+- **THEN** при применении система сообщает о необходимости нового плана
 
-### Requirement: Service outputs
+### Requirement: Выходные значения сервиса
 
-The product SHALL register named typed outputs and handlers for retrieving their values through the SDK.
+Продукт должен (SHALL) регистрировать через SDK именованные типизированные выходные значения и обработчики их получения.
 
-#### Scenario: Output discovery
+#### Scenario: Получение описаний выходных значений
 
-- **WHEN** the CLI requests service capabilities
-- **THEN** the SDK includes the registered output names and types
+- **WHEN** CLI запрашивает возможности сервиса
+- **THEN** SDK включает имена и типы зарегистрированных выходных значений
 
-#### Scenario: Output retrieval
+#### Scenario: Получение выходного значения
 
-- **WHEN** an authorized request retrieves a registered output
-- **THEN** the SDK calls the product handler and returns a value matching the declared type
+- **WHEN** разрешённый запрос обращается к зарегистрированному выходному значению
+- **THEN** SDK вызывает обработчик продукта и возвращает значение заявленного типа

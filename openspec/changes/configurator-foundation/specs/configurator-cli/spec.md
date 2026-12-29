@@ -1,46 +1,46 @@
 ## ADDED Requirements
 
-### Requirement: Separate Go module
+### Requirement: Отдельный модуль Go
 
-The CLI SHALL be implemented in a Go module separate from the SDK module.
+CLI должен (SHALL) находиться в отдельном от SDK модуле Go.
 
-#### Scenario: Independent modules
+#### Scenario: Независимые модули
 
-- **WHEN** the SDK and CLI modules are inspected
-- **THEN** each has its own Go module definition
+- **WHEN** проверяют модули SDK и CLI
+- **THEN** каждый содержит собственное определение модуля Go
 
-### Requirement: Remote configuration endpoint
+### Requirement: Удалённая точка настройки
 
-The CLI SHALL communicate with configured service endpoints using JSON-RPC 2.0 over HTTP. It SHALL request registered capabilities and associate each configuration block with an explicitly configured service.
+CLI должен (SHALL) обращаться к настроенным точкам доступа сервисов через JSON-RPC 2.0 по HTTP. Он должен запрашивать зарегистрированные возможности и связывать каждый блок конфигурации с явно указанным сервисом.
 
-#### Scenario: Multiple services
+#### Scenario: Несколько сервисов
 
-- **WHEN** a configuration references two configured services
-- **THEN** the CLI addresses each service through its corresponding endpoint
+- **WHEN** конфигурация ссылается на два настроенных сервиса
+- **THEN** CLI обращается к каждому через соответствующую точку доступа
 
-### Requirement: Commands and output
+### Requirement: Команды и вывод
 
-The CLI SHALL provide fmt, validate, schema, plan, apply, diff, inspect, import and status. It SHALL support human-readable output and JSON through --output json. JSON SHALL use a versioned result schema with error codes and per-operation results.
+CLI должен (SHALL) предоставлять команды fmt, validate, schema, plan, apply, diff, inspect, import и status. Он должен поддерживать вывод для пользователя и вывод JSON через --output json. JSON должен соответствовать версионированной схеме результата с кодами ошибок и результатами отдельных операций.
 
-#### Scenario: Machine output
+#### Scenario: Машинный вывод
 
-- **WHEN** the user selects JSON output
-- **THEN** the CLI emits a result conforming to the versioned schema
+- **WHEN** пользователь выбирает вывод JSON
+- **THEN** CLI выдаёт результат по версионированной схеме
 
-### Requirement: Import
+### Requirement: Импорт
 
-The import command SHALL export reproducible HCL for resources that support export without changing server state.
+Команда import должна (SHALL) экспортировать воспроизводимый HCL для ресурсов с поддержкой экспорта без изменения состояния сервера.
 
-#### Scenario: Export existing resource
+#### Scenario: Экспорт существующего ресурса
 
-- **WHEN** the user imports a supported resource
-- **THEN** the CLI produces HCL and does not alter the resource or adopt it for management
+- **WHEN** пользователь импортирует поддерживаемый ресурс
+- **THEN** CLI выдаёт HCL, не изменяет ресурс и не принимает его под управление
 
-### Requirement: Explicit adoption
+### Requirement: Явное принятие под управление
 
-The CLI SHALL provide a separate command to bind an existing resource to a configuration project. The product SHALL verify permissions before adopting the resource. Import SHALL remain read-only.
+CLI должен (SHALL) предоставлять отдельную команду для привязки существующего ресурса к проекту конфигурации. Продукт должен проверять права перед принятием ресурса под управление. Команда import должна оставаться операцией только для чтения.
 
-#### Scenario: Adoption denied
+#### Scenario: Отказ в принятии
 
-- **WHEN** the product denies the adoption request
-- **THEN** the resource remains unmanaged by that project
+- **WHEN** продукт отклоняет запрос на принятие
+- **THEN** ресурс остаётся вне управления этим проектом

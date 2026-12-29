@@ -1,60 +1,60 @@
 ## ADDED Requirements
 
-### Requirement: Directory configuration
+### Requirement: Конфигурация каталога
 
-The CLI SHALL treat .hcl files in one configuration directory as a single configuration without using file names as execution order. Environment selection SHALL remain external.
+CLI должен (SHALL) рассматривать файлы .hcl в одном каталоге как единую конфигурацию без определения порядка выполнения по именам файлов. Выбор окружения должен оставаться за внешним инструментом.
 
-#### Scenario: Cross-file reference
+#### Scenario: Ссылка между файлами
 
-- **WHEN** a resource references a resource declared in another file in the directory
-- **THEN** the reference resolves independently of file names
+- **WHEN** ресурс ссылается на ресурс из другого файла того же каталога
+- **THEN** ссылка разрешается независимо от имён файлов
 
-### Requirement: HCL evaluation
+### Requirement: Вычисление HCL
 
-The CLI SHALL parse HCL into typed configuration. The language SHALL support typed blocks, references, variables, locals, functions, for_each, count, conditions and modules.
+CLI должен (SHALL) разбирать HCL в типизированную конфигурацию. Язык должен поддерживать типизированные блоки, ссылки, переменные, локальные значения, функции, for_each, count, условия и модули.
 
-#### Scenario: Invalid configuration
+#### Scenario: Недопустимая конфигурация
 
-- **WHEN** HCL cannot be parsed or a reference cannot be resolved
-- **THEN** the CLI reports a diagnostic before sending the invalid configuration for application
+- **WHEN** HCL не удаётся разобрать или ссылку не удаётся разрешить
+- **THEN** CLI сообщает об ошибке до отправки недопустимой конфигурации на применение
 
-### Requirement: Local modules
+### Requirement: Локальные модули
 
-HCL modules SHALL be loaded only from explicitly connected local directories.
+Система должна (SHALL) загружать модули HCL только из явно подключённых локальных каталогов.
 
-#### Scenario: Remote source
+#### Scenario: Удалённый источник
 
-- **WHEN** a module declares a remote source
-- **THEN** validation rejects the source
+- **WHEN** модуль указывает удалённый источник
+- **THEN** проверка отклоняет источник
 
-### Requirement: Schema version
+### Requirement: Версия схемы
 
-Configuration SHALL explicitly declare a schema version. The service SHALL reject an unsupported version before applying configuration.
+Конфигурация должна (SHALL) явно указывать версию схемы. Сервис должен отклонять неподдерживаемую версию до применения конфигурации.
 
-#### Scenario: Unsupported version
+#### Scenario: Неподдерживаемая версия
 
-- **WHEN** the requested schema version is unsupported
-- **THEN** no configuration changes are applied
+- **WHEN** запрошенная версия схемы не поддерживается
+- **THEN** изменения конфигурации не применяются
 
-### Requirement: File references
+### Requirement: Ссылки на файлы
 
-Configuration SHALL support typed file references or file(). The CLI SHALL read only from the configuration directory and explicitly allowed directories, checking symbolic links. It SHALL verify SHA-256 and size again before transfer.
+Конфигурация должна (SHALL) поддерживать типизированные ссылки на файлы или file(). CLI должен читать файлы только из каталога конфигурации и явно разрешённых каталогов с проверкой символьных ссылок. Перед передачей он должен повторно сверять SHA-256 и размер.
 
-#### Scenario: Changed file
+#### Scenario: Файл изменился
 
-- **WHEN** a file differs from the planned checksum or size
-- **THEN** the CLI reports the change and does not transfer it as the planned file
+- **WHEN** файл отличается от запланированного по контрольной сумме или размеру
+- **THEN** CLI сообщает об изменении и не передаёт его как запланированный файл
 
-#### Scenario: Path outside allowed roots
+#### Scenario: Путь вне разрешённых каталогов
 
-- **WHEN** a file resolves outside the allowed directories
-- **THEN** the CLI rejects the reference
+- **WHEN** путь к файлу разрешается за пределами разрешённых каталогов
+- **THEN** CLI отклоняет ссылку
 
-### Requirement: File upload
+### Requirement: Загрузка файлов
 
-The SDK SHALL provide a protected HTTP upload endpoint for streaming file contents. The endpoint SHALL bind uploads to the operation and expected checksum.
+SDK должен (SHALL) предоставлять защищённую HTTP-точку для потоковой загрузки файлов. Точка загрузки должна связывать загрузку с операцией и ожидаемой контрольной суммой.
 
-#### Scenario: Checksum mismatch
+#### Scenario: Контрольная сумма не совпадает
 
-- **WHEN** uploaded content does not match the expected checksum
-- **THEN** the upload is rejected
+- **WHEN** содержимое загруженного файла не соответствует ожидаемой контрольной сумме
+- **THEN** система отклоняет загрузку

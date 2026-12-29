@@ -1,42 +1,42 @@
 ## ADDED Requirements
 
-### Requirement: Endpoint protection
+### Requirement: Защита точки доступа
 
-The SDK SHALL support Unix sockets with filesystem permissions and HTTPS with explicitly configured authentication. The SDK SHALL invoke the product-provided authorization mechanism. The product SHALL enforce business permissions.
+SDK должен (SHALL) поддерживать сокеты Unix с правами доступа файловой системы и HTTPS с явно настроенной аутентификацией. SDK должен вызывать предоставленный продуктом механизм авторизации. Продукт должен проверять права на предметные операции.
 
-#### Scenario: Unauthorized request
+#### Scenario: Нет разрешения
 
-- **WHEN** the product authorization mechanism denies an operation
-- **THEN** the operation is not executed
+- **WHEN** механизм авторизации продукта отклоняет операцию
+- **THEN** система не выполняет операцию
 
-### Requirement: Secret handling
+### Requirement: Обработка секретов
 
-Secrets SHALL be supplied through external variables or secret files. Diagnostics, logs and saved plans SHALL mask secret values.
+Секреты должны (SHALL) поступать из внешних переменных или файлов с секретами. Диагностика, журналы и сохранённые планы должны скрывать значения секретов.
 
-#### Scenario: Sensitive value in a plan
+#### Scenario: Чувствительное значение в плане
 
-- **WHEN** a plan contains a sensitive input
-- **THEN** its saved representation does not expose the secret value
+- **WHEN** план содержит чувствительное входное значение
+- **THEN** его сохранённое представление не раскрывает значение секрета
 
-### Requirement: Sensitive service outputs
+### Requirement: Чувствительные выходные значения сервисов
 
-The product SHALL mark sensitive outputs. The CLI SHALL transfer a sensitive output between services only to an explicitly authorized recipient. Sensitive values SHALL be excluded from logs and saved plans.
+Продукт должен (SHALL) отмечать чувствительные выходные значения. CLI должен передавать чувствительное значение между сервисами только явно разрешённому получателю. Журналы и сохранённые планы должны исключать чувствительные значения.
 
-#### Scenario: Authorized recipient
+#### Scenario: Разрешённый получатель
 
-- **WHEN** a sensitive output is requested by an explicitly authorized recipient
-- **THEN** the CLI may pass the value to that recipient and omit it from logs and saved plans
+- **WHEN** явно разрешённый получатель запрашивает чувствительное значение
+- **THEN** CLI может передать ему значение и исключает его из журналов и сохранённых планов
 
-#### Scenario: Unauthorized recipient
+#### Scenario: Получатель без разрешения
 
-- **WHEN** a recipient is not explicitly authorized for the sensitive output
-- **THEN** the CLI blocks the transfer
+- **WHEN** получатель не имеет явного разрешения на чувствительное значение
+- **THEN** CLI блокирует передачу
 
-### Requirement: Secret binding for saved plans
+### Requirement: Привязка секретов к сохранённым планам
 
-The product SHALL issue an opaque verifiable binding identifier without exposing the secret value. The identifier SHALL be usable to verify a re-entered secret for a saved plan.
+Продукт должен (SHALL) выдавать непрозрачный проверяемый идентификатор привязки без раскрытия секрета. Идентификатор должен позволять проверить повторно введённый секрет для сохранённого плана.
 
-#### Scenario: Persisted plan
+#### Scenario: Сохранённый план
 
-- **WHEN** the CLI saves a plan requiring a secret
-- **THEN** the plan contains the binding identifier and no secret value
+- **WHEN** CLI сохраняет план, которому нужен секрет
+- **THEN** план содержит идентификатор привязки и не содержит значения секрета

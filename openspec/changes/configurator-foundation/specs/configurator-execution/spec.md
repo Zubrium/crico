@@ -1,104 +1,104 @@
 ## ADDED Requirements
 
-### Requirement: Planning and application
+### Requirement: Планирование и применение
 
-The SDK SHALL support a read-only plan through product handlers and application of the resulting changes. The product SHALL decide how to store and use state and SHALL return opaque resource identifiers.
+SDK должен (SHALL) поддерживать построение плана без записи через обработчики продукта и применение полученных изменений. Продукт должен определять способ хранения и использования состояния и возвращать непрозрачные идентификаторы ресурсов.
 
-#### Scenario: Version conflict
+#### Scenario: Конфликт версий
 
-- **WHEN** the authoritative revision differs from the planned revision
-- **THEN** the dependent branch stops and the result requests a new plan
+- **WHEN** актуальная ревизия отличается от ревизии в плане
+- **THEN** зависимая ветка останавливается, а результат сообщает о необходимости нового плана
 
-### Requirement: Configuration project identity
+### Requirement: Идентификатор проекта конфигурации
 
-The user SHALL specify a stable project ID in CLI configuration. The product SHALL associate managed resources with that ID and return opaque resource keys.
+Пользователь должен (SHALL) указать стабильный идентификатор проекта в конфигурации CLI. Продукт должен связывать управляемые ресурсы с этим идентификатором и возвращать непрозрачные ключи ресурсов.
 
-#### Scenario: Project isolation
+#### Scenario: Изоляция проектов
 
-- **WHEN** a plan is created for one project
-- **THEN** resources managed only by another project are outside its managed set
+- **WHEN** создаётся план для одного проекта
+- **THEN** ресурсы, которыми управляет только другой проект, не входят в его управляемый набор
 
-### Requirement: Managed resource deletion
+### Requirement: Удаление управляемых ресурсов
 
-Applying a configuration SHALL delete removed resources only if the product identifies them as created or explicitly adopted by that configuration project. The product SHALL establish ownership before deletion.
+При применении конфигурации система должна (SHALL) удалять исчезнувшие ресурсы только в том случае, если продукт подтверждает, что этот проект создал их или явно принял под управление. Продукт должен установить принадлежность ресурса до удаления.
 
-#### Scenario: Removed managed resource
+#### Scenario: Удалённый из конфигурации управляемый ресурс
 
-- **WHEN** a managed resource is absent from the applied configuration
-- **THEN** the plan includes deletion and application executes it
+- **WHEN** управляемый ресурс отсутствует в применяемой конфигурации
+- **THEN** план включает удаление, и при применении ресурс удаляется
 
-#### Scenario: Unmanaged resource
+#### Scenario: Неуправляемый ресурс
 
-- **WHEN** a resource is absent from the configuration and has not been created or adopted by its project
-- **THEN** application leaves the resource unchanged
+- **WHEN** ресурс отсутствует в конфигурации и проект не создавал его и не принимал под управление
+- **THEN** применение оставляет ресурс без изменений
 
-### Requirement: Recoverable operations
+### Requirement: Восстановление операций
 
-The SDK and CLI SHALL support idempotency keys and status lookup for interrupted application. Long operations SHALL return an operation ID and expose status and results. The SDK SHALL require separate retention intervals for statuses and idempotency keys.
+SDK и CLI должны (SHALL) поддерживать ключи идемпотентности и поиск статуса прерванного применения. Долгие операции должны возвращать идентификатор операции и предоставлять статус и результат. SDK должен требовать отдельные сроки хранения статусов и ключей идемпотентности.
 
-#### Scenario: Lost response
+#### Scenario: Потерянный ответ
 
-- **WHEN** the CLI loses the response to an apply request and the key is still valid
-- **THEN** it checks operation status before retrying with the same idempotency key
+- **WHEN** CLI теряет ответ на запрос применения, а ключ ещё действителен
+- **THEN** он запрашивает статус операции перед повтором с тем же ключом идемпотентности
 
-#### Scenario: Expired key
+#### Scenario: Истёкший ключ
 
-- **WHEN** the idempotency key has expired and the outcome is unknown
-- **THEN** the CLI reports the uncertain result and requests reconciliation with product state without an automatic retry
+- **WHEN** срок ключа идемпотентности истёк, а результат неизвестен
+- **THEN** CLI сообщает о неопределённом результате и просит сверить состояние продукта без автоматического повтора
 
-#### Scenario: Missing retention configuration
+#### Scenario: Не задан срок хранения
 
-- **WHEN** either required retention interval is absent
-- **THEN** SDK configuration fails
+- **WHEN** отсутствует один из обязательных сроков хранения
+- **THEN** настройка SDK завершается ошибкой
 
-### Requirement: Registered actions
+### Requirement: Зарегистрированные действия
 
-Products SHALL be able to register actions invoked by explicit HCL action blocks.
+Продукты должны (SHALL) иметь возможность регистрировать действия, вызываемые явными блоками действий HCL.
 
-#### Scenario: Action invocation
+#### Scenario: Вызов действия
 
-- **WHEN** an authorized configuration includes a registered action
-- **THEN** the SDK invokes the product handler for that action
+- **WHEN** разрешённая конфигурация содержит зарегистрированное действие
+- **THEN** SDK вызывает обработчик действия в продукте
 
-### Requirement: Saved plans
+### Requirement: Сохранённые планы
 
-A saved plan SHALL include schema versions, service identity and revisions, exclude secret values and be checked before application. The CLI SHALL obtain required secrets again from the external source and verify their binding through the opaque identifier issued by the product.
+Сохранённый план должен (SHALL) содержать версии схем, идентификатор сервиса и ревизии. Он должен исключать значения секретов и проходить проверку перед применением. CLI должен повторно получить необходимые секреты из внешнего источника и проверить их привязку по непрозрачному идентификатору, выданному продуктом.
 
-#### Scenario: Stale saved plan
+#### Scenario: Устаревший сохранённый план
 
-- **WHEN** a saved plan no longer matches the service or revisions
-- **THEN** application rejects the stale plan
+- **WHEN** сохранённый план больше не соответствует сервису или ревизиям
+- **THEN** система отклоняет применение устаревшего плана
 
-#### Scenario: Secret binding mismatch
+#### Scenario: Привязка секрета не совпадает
 
-- **WHEN** a re-entered secret fails the product's binding verification
-- **THEN** the saved plan is rejected without exposing the secret
+- **WHEN** повторно введённый секрет не проходит проверку привязки в продукте
+- **THEN** система отклоняет сохранённый план без раскрытия секрета
 
-### Requirement: Cross-service dependencies
+### Requirement: Межсервисные зависимости
 
-The CLI SHALL resolve named typed service outputs, build a dependency graph across explicitly addressed services and pass results to dependent blocks.
+CLI должен (SHALL) разрешать именованные типизированные выходные значения сервисов, строить граф зависимостей между явно указанными сервисами и передавать результаты зависимым блокам.
 
-#### Scenario: Service unavailable
+#### Scenario: Сервис недоступен
 
-- **WHEN** one service is unavailable
-- **THEN** the CLI marks dependent branches blocked and continues independent branches
+- **WHEN** один сервис недоступен
+- **THEN** CLI помечает зависимые ветки заблокированными и продолжает независимые
 
-#### Scenario: Cross-service reference
+#### Scenario: Межсервисная ссылка
 
-- **WHEN** a block depends on a named output from another service
-- **THEN** the CLI passes the output after the source operation succeeds
+- **WHEN** блок зависит от именованного выходного значения другого сервиса
+- **THEN** CLI передаёт значение после успешного завершения исходной операции
 
-#### Scenario: Output unknown during planning
+#### Scenario: Значение неизвестно при планировании
 
-- **WHEN** a required output is available only after application
-- **THEN** the plan marks its value unknown and defers planning the dependent operation until the value is available
+- **WHEN** необходимое значение доступно только после применения
+- **THEN** план помечает его неизвестным и откладывает планирование зависимой операции до получения значения
 
-#### Scenario: Deferred plan approval
+#### Scenario: Утверждение отложенного плана
 
-- **WHEN** the source operation returns the required output
-- **THEN** the CLI builds the dependent plan and requests approval before making dependent changes
+- **WHEN** исходная операция возвращает необходимое значение
+- **THEN** CLI строит зависимый план и запрашивает утверждение до внесения зависимых изменений
 
-#### Scenario: Deferred plan not approved
+#### Scenario: Отложенный план не утверждён
 
-- **WHEN** the dependent plan is not approved
-- **THEN** the CLI does not apply its changes
+- **WHEN** зависимый план не утверждён
+- **THEN** CLI не применяет его изменения
