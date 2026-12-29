@@ -9,6 +9,15 @@ The SDK SHALL support a read-only plan through product handlers and application 
 - **WHEN** the authoritative revision differs from the planned revision
 - **THEN** the dependent branch stops and the result requests a new plan
 
+### Requirement: Configuration project identity
+
+The user SHALL specify a stable project ID in CLI configuration. The product SHALL associate managed resources with that ID and return opaque resource keys.
+
+#### Scenario: Project isolation
+
+- **WHEN** a plan is created for one project
+- **THEN** resources managed only by another project are outside its managed set
+
 ### Requirement: Managed resource deletion
 
 Applying a configuration SHALL delete removed resources only if the product identifies them as created or explicitly adopted by that configuration project. The product SHALL establish ownership before deletion.
@@ -83,3 +92,13 @@ The CLI SHALL resolve named typed service outputs, build a dependency graph acro
 
 - **WHEN** a required output is available only after application
 - **THEN** the plan marks its value unknown and defers planning the dependent operation until the value is available
+
+#### Scenario: Deferred plan approval
+
+- **WHEN** the source operation returns the required output
+- **THEN** the CLI builds the dependent plan and requests approval before making dependent changes
+
+#### Scenario: Deferred plan not approved
+
+- **WHEN** the dependent plan is not approved
+- **THEN** the CLI does not apply its changes
