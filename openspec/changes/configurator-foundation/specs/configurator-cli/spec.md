@@ -11,14 +11,18 @@ The CLI SHALL be implemented in a Go module separate from the SDK module.
 
 ### Requirement: Remote configuration endpoint
 
-The CLI SHALL communicate with a target service's configuration endpoint using JSON-RPC 2.0 over HTTP and SHALL be able to request its registered capabilities.
+The CLI SHALL communicate with configured service endpoints using JSON-RPC 2.0 over HTTP. It SHALL request registered capabilities and associate each configuration block with an explicitly configured service.
 
-#### Scenario: Capability request
+#### Scenario: Multiple services
 
-- **WHEN** the CLI connects to a configured service endpoint
-- **THEN** it can request the capabilities registered by the service
+- **WHEN** a configuration references two configured services
+- **THEN** the CLI addresses each service through its corresponding endpoint
 
-#### Scenario: Configuration delivery
+### Requirement: Commands and output
 
-- **WHEN** the CLI sends configuration to a service
-- **THEN** the service determines how to handle the configuration
+The CLI SHALL provide fmt, validate, schema, plan, apply, diff, inspect, import and status. It SHALL support human-readable output and JSON through --output json.
+
+#### Scenario: Machine output
+
+- **WHEN** the user selects JSON output
+- **THEN** the CLI emits a machine-readable result
