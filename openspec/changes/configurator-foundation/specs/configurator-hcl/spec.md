@@ -11,12 +11,21 @@ The CLI SHALL treat .hcl files in one configuration directory as a single config
 
 ### Requirement: HCL evaluation
 
-The CLI SHALL parse HCL into typed configuration. The language SHALL support typed blocks, references, variables, locals, functions, for_each, count, conditions and modules. Exact expression and module rules remain open in QUESTIONS.md.
+The CLI SHALL parse HCL into typed configuration. The language SHALL support typed blocks, references, variables, locals, functions, for_each, count, conditions and modules.
 
 #### Scenario: Invalid configuration
 
 - **WHEN** HCL cannot be parsed or a reference cannot be resolved
 - **THEN** the CLI reports a diagnostic before sending the invalid configuration for application
+
+### Requirement: Local modules
+
+HCL modules SHALL be loaded only from explicitly connected local directories.
+
+#### Scenario: Remote source
+
+- **WHEN** a module declares a remote source
+- **THEN** validation rejects the source
 
 ### Requirement: Schema version
 
@@ -29,7 +38,7 @@ Configuration SHALL explicitly declare a schema version. The service SHALL rejec
 
 ### Requirement: File references
 
-Configuration SHALL support typed file references or file(). The CLI SHALL read only from the configuration directory and explicitly allowed directories, checking symbolic links. It SHALL transfer file contents as a separate stream and verify SHA-256 and size again before transfer.
+Configuration SHALL support typed file references or file(). The CLI SHALL read only from the configuration directory and explicitly allowed directories, checking symbolic links. It SHALL verify SHA-256 and size again before transfer.
 
 #### Scenario: Changed file
 
@@ -40,3 +49,12 @@ Configuration SHALL support typed file references or file(). The CLI SHALL read 
 
 - **WHEN** a file resolves outside the allowed directories
 - **THEN** the CLI rejects the reference
+
+### Requirement: File upload
+
+The SDK SHALL provide a protected HTTP upload endpoint for streaming file contents. The endpoint SHALL bind uploads to the operation and expected checksum.
+
+#### Scenario: Checksum mismatch
+
+- **WHEN** uploaded content does not match the expected checksum
+- **THEN** the upload is rejected

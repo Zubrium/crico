@@ -25,9 +25,18 @@ The product SHALL explicitly start and stop the SDK listener at its configured a
 
 ### Requirement: Product state ownership
 
-The SDK SHALL use product-provided handlers to obtain and change state. The product SHALL decide where and how to store that state.
+The SDK SHALL use product-provided handlers to obtain and change state. The product SHALL decide where and how to store that state and SHALL return opaque identifiers for resources.
 
 #### Scenario: State access
 
 - **WHEN** an operation needs current state
 - **THEN** the SDK uses the registered product handler
+
+### Requirement: Schema revision
+
+A plan SHALL be bound to the schema version used to create it. The SDK SHALL reject application when the registration version has changed.
+
+#### Scenario: Registration changed after planning
+
+- **WHEN** the product changes its registered schema after a plan was created
+- **THEN** applying the plan reports that a new plan is required
