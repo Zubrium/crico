@@ -40,3 +40,17 @@ A plan SHALL be bound to the schema version used to create it. The SDK SHALL rej
 
 - **WHEN** the product changes its registered schema after a plan was created
 - **THEN** applying the plan reports that a new plan is required
+
+### Requirement: Service outputs
+
+The product SHALL register named typed outputs and handlers for retrieving their values through the SDK.
+
+#### Scenario: Output discovery
+
+- **WHEN** the CLI requests service capabilities
+- **THEN** the SDK includes the registered output names and types
+
+#### Scenario: Output retrieval
+
+- **WHEN** an authorized request retrieves a registered output
+- **THEN** the SDK calls the product handler and returns a value matching the declared type

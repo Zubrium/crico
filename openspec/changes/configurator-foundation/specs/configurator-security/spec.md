@@ -17,3 +17,12 @@ Secrets SHALL be supplied through external variables or secret files. Diagnostic
 
 - **WHEN** a plan contains a sensitive input
 - **THEN** its saved representation does not expose the secret value
+
+### Requirement: Secret binding for saved plans
+
+The product SHALL issue an opaque verifiable binding identifier without exposing the secret value. The identifier SHALL be usable to verify a re-entered secret for a saved plan.
+
+#### Scenario: Persisted plan
+
+- **WHEN** the CLI saves a plan requiring a secret
+- **THEN** the plan contains the binding identifier and no secret value

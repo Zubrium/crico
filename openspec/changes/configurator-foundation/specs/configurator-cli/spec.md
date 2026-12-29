@@ -35,3 +35,12 @@ The import command SHALL export reproducible HCL for resources that support expo
 
 - **WHEN** the user imports a supported resource
 - **THEN** the CLI produces HCL and does not alter the resource or adopt it for management
+
+### Requirement: Explicit adoption
+
+The CLI SHALL provide a separate command to bind an existing resource to a configuration project. The product SHALL verify permissions before adopting the resource. Import SHALL remain read-only.
+
+#### Scenario: Adoption denied
+
+- **WHEN** the product denies the adoption request
+- **THEN** the resource remains unmanaged by that project

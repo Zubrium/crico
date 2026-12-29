@@ -25,16 +25,21 @@ Applying a configuration SHALL delete removed resources only if the product iden
 
 ### Requirement: Recoverable operations
 
-The SDK and CLI SHALL support idempotency keys and status lookup for interrupted application. Long operations SHALL return an operation ID and expose status and results. The SDK SHALL require an explicit retention configuration for statuses and idempotency keys.
+The SDK and CLI SHALL support idempotency keys and status lookup for interrupted application. Long operations SHALL return an operation ID and expose status and results. The SDK SHALL require separate retention intervals for statuses and idempotency keys.
 
 #### Scenario: Lost response
 
-- **WHEN** the CLI loses the response to an apply request
+- **WHEN** the CLI loses the response to an apply request and the key is still valid
 - **THEN** it checks operation status before retrying with the same idempotency key
+
+#### Scenario: Expired key
+
+- **WHEN** the idempotency key has expired and the outcome is unknown
+- **THEN** the CLI reports the uncertain result and requests reconciliation with product state without an automatic retry
 
 #### Scenario: Missing retention configuration
 
-- **WHEN** the product has not configured the required retention period
+- **WHEN** either required retention interval is absent
 - **THEN** SDK configuration fails
 
 ### Requirement: Registered actions
@@ -48,16 +53,21 @@ Products SHALL be able to register actions invoked by explicit HCL action blocks
 
 ### Requirement: Saved plans
 
-A saved plan SHALL include schema versions, service identity and revisions, exclude secret values and be checked before application. The CLI SHALL obtain required secrets again from the external source and verify their binding to the plan.
+A saved plan SHALL include schema versions, service identity and revisions, exclude secret values and be checked before application. The CLI SHALL obtain required secrets again from the external source and verify their binding through the opaque identifier issued by the product.
 
 #### Scenario: Stale saved plan
 
 - **WHEN** a saved plan no longer matches the service or revisions
 - **THEN** application rejects the stale plan
 
+#### Scenario: Secret binding mismatch
+
+- **WHEN** a re-entered secret fails the product's binding verification
+- **THEN** the saved plan is rejected without exposing the secret
+
 ### Requirement: Cross-service dependencies
 
-The CLI SHALL resolve named service outputs, build a dependency graph across explicitly addressed services and pass results to dependent blocks.
+The CLI SHALL resolve named typed service outputs, build a dependency graph across explicitly addressed services and pass results to dependent blocks.
 
 #### Scenario: Service unavailable
 
@@ -68,3 +78,8 @@ The CLI SHALL resolve named service outputs, build a dependency graph across exp
 
 - **WHEN** a block depends on a named output from another service
 - **THEN** the CLI passes the output after the source operation succeeds
+
+#### Scenario: Output unknown during planning
+
+- **WHEN** a required output is available only after application
+- **THEN** the plan marks its value unknown and defers planning the dependent operation until the value is available
