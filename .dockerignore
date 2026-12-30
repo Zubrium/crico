@@ -1,0 +1,10 @@
+*
+!cli/
+!cli/**
+!LICENSE
+!packaging/
+!packaging/Dockerfile
+**/.crico/
+**/.env*
+**/*.sock
+**/coverage.out

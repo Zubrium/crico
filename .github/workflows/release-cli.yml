@@ -46,6 +46,35 @@ jobs:
         run: |
           python3 scripts/verify-release.py dist/release "SHA256SUMS-cli-$VERSION"
           test "$(dist/release/binaries/linux-amd64/crico --version)" = "crico version $VERSION"
+      - name: Test Linux packages
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          docker run --rm -e VERSION -v "$PWD/dist/release:/packages:ro" -v "$PWD/LICENSE:/license:ro" debian:bookworm-slim sh -ec '
+            dpkg -i "/packages/crico-$VERSION-linux-amd64.deb"
+            test "$(crico --version)" = "crico version $VERSION"
+            test "$(cat /usr/share/licenses/crico/LICENSE)" = "$(cat /license)"
+          '
+          docker run --rm -e VERSION -v "$PWD/dist/release:/packages:ro" -v "$PWD/LICENSE:/license:ro" rockylinux:9 sh -ec '
+            rpm -i "/packages/crico-$VERSION-linux-amd64.rpm"
+            test "$(crico --version)" = "crico version $VERSION"
+            test "$(cat /usr/share/licenses/crico/LICENSE)" = "$(cat /license)"
+          '
+      - name: Build and verify container
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          docker build -f packaging/Dockerfile --build-arg "VERSION=$VERSION" -t "ghcr.io/zubrium/crico:$VERSION" .
+          test "$(docker run --rm "ghcr.io/zubrium/crico:$VERSION" --version)" = "crico version $VERSION"
+          docker save -o crico-image.tar "ghcr.io/zubrium/crico:$VERSION"
+          sha256sum crico-image.tar > crico-image.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-container
+          path: |
+            crico-image.tar
+            crico-image.sha256
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: cli-packages
@@ -114,6 +143,10 @@ jobs:
         with:
           name: windows-msi
           path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-container
+          path: container
       - name: Verify checksums
         env:
           VERSION: ${{ needs.build.outputs.version }}
@@ -121,6 +154,9 @@ jobs:
           python3 scripts/verify-release.py release "SHA256SUMS-cli-$VERSION"
           cd release
           sha256sum -c SHA256SUMS-msi.txt
+          cd ../container
+          sha256sum -c crico-image.sha256
+          docker load -i crico-image.tar
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,5 +168,4 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -f packaging/Dockerfile --build-arg "VERSION=$VERSION" -t "ghcr.io/zubrium/crico:$VERSION" .
           docker push "ghcr.io/zubrium/crico:$VERSION"
