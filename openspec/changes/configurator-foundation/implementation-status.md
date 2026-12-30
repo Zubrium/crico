@@ -25,3 +25,11 @@
 ## Границы локальной проверки
 
 Локально проверены шесть кросс-сборок, контрольные суммы, запуск нативного CLI, синтаксис формулы Homebrew, архивы навыков и сборка DEB/RPM. Установка MSI на Windows, запуск Docker-контейнера, выполнение GitHub Actions на обеих линиях Go и публикация GitHub Pages/Releases требуют соответствующих сред. Их фактическое выполнение подтверждается результатами этих сред. Публикация релиза не входит в локальную проверку.
+
+## Проверки GitHub Actions
+
+- [CI](https://github.com/Zubrium/crico/actions/runs/52681127340) прошёл на стабильной и предыдущей стабильной линиях Go. На стабильной линии также прошли race и fuzz.
+- [Проверка поставки CLI](https://github.com/Zubrium/crico/actions/runs/52681126727) прошла без публикации. Проверены версионированная установка Go через локальный прокси, установка DEB и RPM, запуск контейнера, сборка MSI для обеих архитектур и установка MSI на AMD64. Формула Homebrew установлена на Intel macOS с локальным источником архива.
+- [Проверка SDK](https://github.com/Zubrium/crico/actions/runs/52677463581), [навыка CLI](https://github.com/Zubrium/crico/actions/runs/52677467667) и [навыка SDK](https://github.com/Zubrium/crico/actions/runs/52677471892) прошла без публикации.
+
+Публикация GitHub Releases, GHCR и Pages, установка MSI на Windows ARM64 и Homebrew на Apple Silicon в этих проверках не выполнялись.
