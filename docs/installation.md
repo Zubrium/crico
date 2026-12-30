@@ -15,14 +15,14 @@ CLI и SDK выпускаются независимо. Выберите вер�
 Установите нужную версию CLI через Go. Подставьте опубликованную версию вместо `v0.1.0`.
 
 ```sh
-go install github.com/Zubrium/crico/cli/cmd/crico@v0.1.0
+go install github.com/Zubrium/crico/cli/presentation/crico@v0.1.0
 crico --version
 ```
 
 Для интеграции SDK добавьте нужную версию в модуль продукта.
 
 ```sh
-go get github.com/Zubrium/crico/sdk@v0.1.0
+go get github.com/Zubrium/crico/sdk/application@v0.1.0
 ```
 
 Для обновления повторите команду с новой версией. Если оболочка не находит CLI, проверьте наличие каталога `$(go env GOPATH)/bin` в PATH.

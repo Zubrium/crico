@@ -38,7 +38,23 @@ operation = obj({"operation_id":nonempty,"project_id":nonempty,"run_id":nonempty
                  "state":{"enum":["running","cancel_requested","succeeded","failed","cancelled","unknown"]},
                  "result":{"anyOf":[ref("binding"),{"type":"null"}]},"rollback_ref":string},
                 ["operation_id","state"])
+details = obj({"code":nonempty,"category":nonempty,"retryable":boolean,"recommendation":nonempty,"context":mapping}, ["code","category","retryable","recommendation"])
+operation["properties"].update({"failure":nonempty, "failure_details":ref("error_details"), "phases":array(obj({"phase_id":nonempty,"resource_key":string,"change":nonempty,"state":nonempty}, ["phase_id","change","state"]))})
+operation["allOf"]=[
+    {"if":{"properties":{"state":{"const":"failed"}}},"then":{"required":["failure"]}},
+    {"if":{"properties":{"state":{"const":"succeeded"}}},"then":{"not":{"required":["failure"]}},
+     "else":{"not":{"required":["result"]}}}
+]
 definitions = {
+    "error_details":details,
+    "request":obj({"jsonrpc":{"const":"2.0"},"id":nonempty,"method":nonempty,"params":mapping},["jsonrpc","id","method","params"],False),
+    "response":{**obj({"jsonrpc":{"const":"2.0"},"id":nonempty,"result":mapping,"error":ref("error")},["jsonrpc","id"]),
+                "oneOf":[{"required":["result"]},{"required":["error"]}]},
+    "upload":obj({"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"size":number},["sha256","size"],False),
+    "manifest":obj({"format_version":{"const":"1"},"project_id":nonempty,"services":array(obj({"name":nonempty,"service_id":nonempty},["name","service_id"],False))},["format_version","project_id","services"],False),
+    "report":obj({"version":{"const":"1"},"status":nonempty,"result":mapping,"error_details":ref("error_details")},["version","status","result"]),
+    "journal":obj({"version":{"const":"1"},"run_id":nonempty,"plan":mapping,"states":array(nonempty),"wave":number},["version","run_id","plan","states","wave"]),
+
     "field":field, "fields":fields, "resource":resource, "binding":binding, "operation":operation,
     "ref":obj({"service_id":nonempty,"resource_key":nonempty},["service_id","resource_key"]),
     "error":obj({"code":{"type":"integer"},"message":string,
@@ -83,6 +99,7 @@ methods = [
  ("changes.apply_batch",["run_id","group_id","items"],{**base,"run_id":"run","group_id":"batch","items":[apply_sample,{**apply_sample,"address":"bucket.other","step_id":"1","idempotency_key":"run:0:1"}]},obj({"operations":array(ref("operation"))},["operations"]),{"operations":[op]}),
  ("changes.prepare",["address","run_id","step_id","idempotency_key","inputs"],apply_sample,obj({"tickets":mapping},["tickets"]),{"tickets":{"payload":"/files/ticket.signature"}}),
  ("changes.preflight",["address","change"],{**base,"address":"bucket.assets","change":"create","inputs":{"name":"assets"}},obj({"state":{"enum":["passed","failed","unchecked"]},"reason":string},["state"]),{"state":"passed"}),
+ ("resources.validate",["address","type","inputs"],{**base,"address":"bucket.assets","type":"bucket","inputs":{"name":"assets"},"unknown_paths":[]},obj({"valid":boolean,"diagnostics":array({}),"deferred_rules":array(string)},["valid","diagnostics","deferred_rules"]),{"valid":True,"diagnostics":[],"deferred_rules":[]}),
  ("resources.list",[],base,ref("page"),{"items":[],"next_cursor":None}),
  ("resources.read",["resource_key"],{**base,"resource_key":"key"},mapping,{"exists":False}),
  ("resources.drift",["resource_key"],{**base,"resource_key":"key"},mapping,{"state":"unchanged","changed_paths":[]}),
@@ -104,6 +121,8 @@ rpc = []
 for name, required, sample, result, response in methods:
     req = list(required) if name == "discovery" else list(common) + list(required)
     properties = {"api_versions":array(nonempty)} if name == "discovery" else all_params
+    if name == "resources.validate":
+        properties = {**common, "address":nonempty, "type":nonempty, "inputs":mapping, "unknown_paths":array(nonempty)}
     req_schema = obj(properties, req, False)
     definitions["request_" + name.replace(".","_")] = req_schema
     definitions["result_" + name.replace(".","_")] = result

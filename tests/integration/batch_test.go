@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"github.com/Zubrium/crico/sdk/infrastructure"
 	"net"
 	"os"
 	"path/filepath"
@@ -10,9 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zubrium/crico/cli"
-	"github.com/Zubrium/crico/sdk"
-	"github.com/Zubrium/crico/sdk/schema"
+	"github.com/Zubrium/crico/cli/application"
+	"github.com/Zubrium/crico/cli/presentation"
+	"github.com/Zubrium/crico/sdk/application"
+	"github.com/Zubrium/crico/sdk/domain/schema"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,8 +36,8 @@ func TestIndependentBatchAllowsSuccessfulConsumers(t *testing.T) {
 			return sdk.MutationResult{Fields: m.Desired}, nil
 		},
 	}))
-	server, err := sdk.NewServer(sdk.Config{ServiceID: "storage", SchemaVersion: "1", Registry: &registry, Access: access{},
-		Store: &sdk.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour,
+	server, err := newSDKServer(sdk.Config{ServiceID: "storage", SchemaVersion: "1", Registry: &registry, Access: access{},
+		Store: &infrastructure.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour,
 		BatchGroup: &sdk.BatchGroup{MaxSize: 10, Types: []string{"bucket"}, Apply: func(_ context.Context, items []sdk.GroupMutation) map[string]sdk.BatchResult {
 			batches.Add(1)
 			mu.Lock()
@@ -78,7 +80,7 @@ resource "bucket" "d" {
   depends_on = [resource.bucket.b]
 }
 `), 0600))
-	e := cli.Engine{Dir: dir}
+	e := cli.Engine{Adapters: presentation.DefaultAdapters(), Dir: dir}
 	_, err = e.Manifest(ctx, true)
 	require.NoError(t, err)
 	p, err := e.Plan(ctx)

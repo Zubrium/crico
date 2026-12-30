@@ -3,15 +3,17 @@ package integration
 import (
 	"context"
 	"errors"
+	"github.com/Zubrium/crico/sdk/infrastructure"
 	"net"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/Zubrium/crico/cli"
-	"github.com/Zubrium/crico/sdk"
-	"github.com/Zubrium/crico/sdk/schema"
+	"github.com/Zubrium/crico/cli/application"
+	"github.com/Zubrium/crico/cli/presentation"
+	"github.com/Zubrium/crico/sdk/application"
+	"github.com/Zubrium/crico/sdk/domain/schema"
 	"github.com/stretchr/testify/require"
 )
 
@@ -58,9 +60,9 @@ func TestAdoptExportCancelAndRedrive(t *testing.T) {
 			return sdk.MutationResult{}, ctx.Err()
 		},
 	}))
-	store := &sdk.MemoryStore{}
+	store := &infrastructure.MemoryStore{}
 	sub := sdk.Subscription{ID: "audit", Handler: failingSubscriber{}, MaxAttempts: 1, Delay: time.Millisecond}
-	server, err := sdk.NewServer(sdk.Config{ServiceID: "storage", SchemaVersion: "1", Registry: &registry,
+	server, err := newSDKServer(sdk.Config{ServiceID: "storage", SchemaVersion: "1", Registry: &registry,
 		Access: access{}, Store: store, StatusTTL: time.Hour, KeyTTL: time.Hour, Subscriptions: []sdk.Subscription{sub}})
 	require.NoError(t, err)
 	l, err := net.Listen("unix", filepath.Join(dir, "service.sock"))
@@ -77,7 +79,7 @@ resource "bucket" "existing" {
 }
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.hcl"), []byte(hcl), 0600))
-	e := cli.Engine{Dir: dir}
+	e := cli.Engine{Adapters: presentation.DefaultAdapters(), Dir: dir}
 	_, err = e.Manifest(ctx, true)
 	require.NoError(t, err)
 	exported, err := e.Import(ctx, "storage", "bucket.existing", "external")

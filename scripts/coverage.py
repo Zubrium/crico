@@ -5,13 +5,13 @@ import re
 import sys
 
 ROOT = 'github.com/Zubrium/crico/'
-EXAMPLES = {'sdk/examples/demo-service','cli/internal/testservice','cli/cmd/crico'}
-CRITICAL = {'sdk/access.go'}
+EXAMPLES = {'sdk/presentation/demo-service','cli/infrastructure/testservice','cli/presentation/crico'}
+CRITICAL = {'sdk/application/access.go'}
 # Check execution admission, completion, idempotency and lease fencing
 # independently so a high package average cannot hide a critical regression.
 CRITICAL_FUNCTIONS = {
-    'sdk/execution.go': {'apply', 'finish', 'intentHash', 'hashIntent', 'cancel'},
-    'sdk/leases.go': {'acquire', 'validLease'},
+    'sdk/application/execution.go': {'apply', 'finish', 'intentHash', 'hashIntent', 'cancel'},
+    'sdk/application/leases.go': {'acquire', 'validLease'},
 }
 
 def function_ranges(path):
@@ -49,7 +49,7 @@ def check(paths):
             groups[group][0] += size * covered
             groups[group][1] += size
     expected = {str(f.parent) for root in ('cli','sdk') for f in Path(root).rglob('*.go')
-                if not f.name.endswith('_test.go')} - EXAMPLES
+                if not f.name.endswith('_test.go') and re.search(r'^func ', f.read_text(), re.M)} - EXAMPLES
     expected.update(p for p in CRITICAL if Path(p).exists())
     functions = {file + ':' + name for file in ranges for name in CRITICAL_FUNCTIONS[file]}
     expected.update(functions)

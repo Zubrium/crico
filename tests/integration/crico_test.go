@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"github.com/Zubrium/crico/sdk/infrastructure"
 	"net"
 	"os"
 	"path/filepath"
@@ -12,9 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zubrium/crico/cli"
-	"github.com/Zubrium/crico/sdk"
-	"github.com/Zubrium/crico/sdk/schema"
+	"github.com/Zubrium/crico/cli/application"
+	"github.com/Zubrium/crico/cli/presentation"
+	"github.com/Zubrium/crico/sdk/application"
+	"github.com/Zubrium/crico/sdk/domain/schema"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,6 +36,10 @@ func (a recipientAccess) Check(_ context.Context, r sdk.AccessRequest) (sdk.Acce
 }
 
 func TestAuthorizedSensitiveTransfer(t *testing.T) {
+	t.Run("direct", func(t *testing.T) { checkSensitiveTransfer(t, false) })
+	t.Run("function", func(t *testing.T) { checkSensitiveTransfer(t, true) })
+}
+func checkSensitiveTransfer(t *testing.T, useFunction bool) {
 	ctx := context.Background()
 	dir, err := os.MkdirTemp("/tmp", "crico-transfer-")
 	require.NoError(t, err)
@@ -50,6 +56,13 @@ func TestAuthorizedSensitiveTransfer(t *testing.T) {
 		},
 	}))
 	var receiver sdk.Registry
+	var calls atomic.Int32
+	if useFunction {
+		require.NoError(t, receiver.RegisterFunction(schema.Function{Name: "normalize", Parameters: []schema.Parameter{{Name: "token", Field: schema.String().Sensitive()}, {Name: "label", Field: schema.String()}}, Result: schema.String().Sensitive()}, func(_ context.Context, args []any) (any, error) {
+			calls.Add(1)
+			return args[0].(string) + args[1].(string), nil
+		}))
+	}
 	var written atomic.Int32
 	require.NoError(t, receiver.RegisterResource(schema.Resource{Type: "account", Fields: schema.Fields{
 		"password": schema.String().Sensitive().Required(),
@@ -57,7 +70,11 @@ func TestAuthorizedSensitiveTransfer(t *testing.T) {
 		Plan: func(context.Context, sdk.PlanRequest) (sdk.Change, error) { return sdk.Create, nil },
 		Read: func(context.Context, sdk.Binding) (sdk.ReadResult, error) { return sdk.ReadResult{}, nil },
 		Create: func(_ context.Context, m sdk.Mutation) (sdk.MutationResult, error) {
-			if m.Desired["password"] != "private-issued-token" {
+			expected := "private-issued-token"
+			if useFunction {
+				expected += "-suffix"
+			}
+			if m.Desired["password"] != expected {
 				return sdk.MutationResult{}, sdk.ErrConflict
 			}
 			written.Add(1)
@@ -68,8 +85,8 @@ func TestAuthorizedSensitiveTransfer(t *testing.T) {
 		"issuer":   {ServiceID: "issuer-01", Registry: &issuer, Access: recipientAccess{&allow}},
 		"accounts": {ServiceID: "accounts-01", Registry: &receiver, Access: access{}, SecretKey: []byte(strings.Repeat("k", 32))},
 	} {
-		cfg.SchemaVersion, cfg.Store, cfg.StatusTTL, cfg.KeyTTL = "1", &sdk.MemoryStore{}, time.Hour, time.Hour
-		server, err := sdk.NewServer(cfg)
+		cfg.SchemaVersion, cfg.Store, cfg.StatusTTL, cfg.KeyTTL = "1", &infrastructure.MemoryStore{}, time.Hour, time.Hour
+		server, err := newSDKServer(cfg)
 		require.NoError(t, err)
 		l, err := net.Listen("unix", filepath.Join(dir, name+".sock"))
 		require.NoError(t, err)
@@ -90,13 +107,17 @@ resource "account" "web" {
   password = resource.issuer.web.outputs.token
 }
 `
+	if useFunction {
+		hcl = strings.Replace(hcl, "resource.issuer.web.outputs.token", `accounts::normalize(resource.issuer.web.outputs.token,"-suffix")`, 1)
+	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.hcl"), []byte(hcl), 0600))
-	e := cli.Engine{Dir: dir}
+	e := cli.Engine{Adapters: presentation.DefaultAdapters(), Dir: dir}
 	_, err = e.Manifest(ctx, true)
 	require.NoError(t, err)
 	p, err := e.Plan(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "deferred", p.Steps[1].Change)
+	require.Zero(t, calls.Load())
 	run, err := e.Apply(ctx, p, cli.Approvals{Apply: true})
 	require.NoError(t, err)
 	require.True(t, run.AwaitingApproval)
@@ -108,6 +129,10 @@ resource "account" "web" {
 	}
 	require.NoError(t, json.Unmarshal(raw, &envelope))
 	next := envelope.Result
+	previous := calls.Load()
+	if useFunction {
+		require.Positive(t, previous)
+	}
 	allow.Store(false)
 	_, err = e.Continue(ctx, run.RunID, next, cli.Approvals{Apply: true})
 	require.Error(t, err)
@@ -117,6 +142,7 @@ resource "account" "web" {
 	_, err = e.Continue(ctx, run.RunID, next, cli.Approvals{Apply: true})
 	require.Error(t, err)
 	require.Zero(t, written.Load())
+	require.Equal(t, previous, calls.Load())
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "crico.yaml"), []byte(settings), 0600))
 	_, err = e.Continue(ctx, run.RunID, next, cli.Approvals{Apply: true})
 	require.NoError(t, err)
@@ -157,8 +183,8 @@ func TestSecretPlanAndPaginatedInventory(t *testing.T) {
 		},
 		Create: write, Update: write,
 	}))
-	server, err := sdk.NewServer(sdk.Config{ServiceID: "accounts-01", SchemaVersion: "1", Registry: &registry,
-		Access: access{}, Store: &sdk.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour,
+	server, err := newSDKServer(sdk.Config{ServiceID: "accounts-01", SchemaVersion: "1", Registry: &registry,
+		Access: access{}, Store: &infrastructure.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour,
 		SecretKey: []byte(strings.Repeat("k", 32)), PageSize: 1})
 	require.NoError(t, err)
 	listener, err := net.Listen("unix", filepath.Join(dir, "service.sock"))
@@ -181,7 +207,7 @@ resource "account" "second" {
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.hcl"), []byte(hcl), 0600))
 	t.Setenv("CRICO_TEST_PASSWORD", "first-private-value")
-	engine := cli.Engine{Dir: dir}
+	engine := cli.Engine{Adapters: presentation.DefaultAdapters(), Dir: dir}
 	_, err = engine.Manifest(ctx, true)
 	require.NoError(t, err)
 	plan, err := engine.Plan(ctx)

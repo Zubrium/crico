@@ -1,0 +1,7 @@
+format_version: "1"
+project_id: shop
+services:
+  - name: edge
+    service_id: edge-01
+  - name: origin
+    service_id: origin-01

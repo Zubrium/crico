@@ -1,5 +1,6 @@
 """Build release artifacts without publishing anything."""
 import argparse
+from check_skills import validate
 import hashlib
 import json
 import os
@@ -43,7 +44,7 @@ def skills(version, out, selected):
                 z.write(path, arc)
         with zipfile.ZipFile(target) as z:
             if z.read(f"{name}/LICENSE") != (ROOT/"LICENSE").read_bytes(): raise ValueError("license mismatch")
-            if f"name: {name}\n" not in z.read(f"{name}/SKILL.md").decode(): raise ValueError("invalid skill")
+            validate(name, z.read(f"{name}/SKILL.md").decode())
         paths.append(target)
     return paths
 
@@ -56,7 +57,7 @@ def cli(version, out, platforms, nfpm):
         binary = stage / ("crico.exe" if osname == "windows" else "crico")
         env = dict(os.environ, GOOS=osname, GOARCH=arch, CGO_ENABLED="0", GOWORK="off")
         run("go", "build", "-C", "cli", "-trimpath", "-ldflags", f"-s -w -X main.version={version}",
-            "-o", str(binary), "./cmd/crico", env=env)
+            "-o", str(binary), "./presentation/crico", env=env)
         target = out / f"crico-{version}-{platform}.{'zip' if osname == 'windows' else 'tar.gz'}"
         archive(target, [binary, ROOT/"LICENSE"], osname == "windows")
         paths.append(target)

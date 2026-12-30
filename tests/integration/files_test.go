@@ -3,6 +3,7 @@ package integration
 import (
 	"bytes"
 	"context"
+	"github.com/Zubrium/crico/sdk/infrastructure"
 	"io"
 	"net"
 	"os"
@@ -12,9 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zubrium/crico/cli"
-	"github.com/Zubrium/crico/sdk"
-	"github.com/Zubrium/crico/sdk/schema"
+	"github.com/Zubrium/crico/cli/application"
+	"github.com/Zubrium/crico/cli/presentation"
+	"github.com/Zubrium/crico/sdk/application"
+	"github.com/Zubrium/crico/sdk/domain/schema"
 	"github.com/stretchr/testify/require"
 )
 
@@ -65,8 +67,8 @@ func TestFileUpload(t *testing.T) {
 			return sdk.MutationResult{Fields: m.Desired}, err
 		},
 	}))
-	server, err := sdk.NewServer(sdk.Config{ServiceID: "artifacts", SchemaVersion: "1", Registry: &registry,
-		Access: access{}, Store: &sdk.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour,
+	server, err := newSDKServer(sdk.Config{ServiceID: "artifacts", SchemaVersion: "1", Registry: &registry,
+		Access: access{}, Store: &infrastructure.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour,
 		Files: store, UploadKey: []byte(strings.Repeat("u", 32))})
 	require.NoError(t, err)
 	l, err := net.Listen("unix", filepath.Join(dir, "service.sock"))
@@ -83,7 +85,7 @@ resource "artifact" "app" {
 `), 0600))
 	path := filepath.Join(dir, "payload.bin")
 	require.NoError(t, os.WriteFile(path, []byte("original content"), 0600))
-	e := cli.Engine{Dir: dir}
+	e := cli.Engine{Adapters: presentation.DefaultAdapters(), Dir: dir}
 	_, err = e.Manifest(ctx, true)
 	require.NoError(t, err)
 	plan, err := e.Plan(ctx)

@@ -85,8 +85,12 @@
     },
     "capabilities": {
       "apply": true,
+      "cancel": true,
+      "events.dead_letters": true,
+      "events.redrive": true,
       "files": false,
-      "plan": true
+      "plan": true,
+      "validation": false
     },
     "max_parallelism": 4
   }

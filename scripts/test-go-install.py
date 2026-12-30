@@ -41,7 +41,7 @@ def main():
         env = dict(os.environ, GOWORK="off", GOSUMDB="off", GOPROXY=proxy.as_uri() + ",https://proxy.golang.org",
                    GOBIN=str(root / "bin"), GOMODCACHE=str(root / "modcache"))
         subprocess.run(["go", "mod", "download", "github.com/Zubrium/crico/sdk@" + version], cwd=root, env=env, check=True)
-        subprocess.run(["go", "install", "github.com/Zubrium/crico/cli/cmd/crico@" + version], cwd=root, env=env, check=True)
+        subprocess.run(["go", "install", "github.com/Zubrium/crico/cli/presentation/crico@" + version], cwd=root, env=env, check=True)
         binary = root / "bin" / ("crico.exe" if os.name == "nt" else "crico")
         result = subprocess.check_output([binary, "--version"], text=True).strip()
         if result != "crico version " + args.version:

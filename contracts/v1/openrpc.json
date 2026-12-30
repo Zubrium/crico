@@ -1871,6 +1871,83 @@
       }
     },
     {
+      "name": "resources.validate",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "api_version",
+          "required": true,
+          "schema": {
+            "const": "1"
+          }
+        },
+        {
+          "name": "service_id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "schema_version",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "address",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "type",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "inputs",
+          "required": true,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "unknown_paths",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "schemas/protocol.json#/definitions/result_resources_validate"
+        }
+      }
+    },
+    {
       "name": "resources.list",
       "paramStructure": "by-name",
       "params": [

@@ -1,6 +1,6 @@
 # Интеграция Go
 
-SDK находится в `github.com/Zubrium/crico/sdk`. CLI можно использовать как библиотеку через `github.com/Zubrium/crico/cli`.
+SDK находится в `github.com/Zubrium/crico/sdk/application`. CLI можно использовать как библиотеку через `github.com/Zubrium/crico/cli/application`.
 
 ## Сервис
 
@@ -22,7 +22,23 @@ err := registry.RegisterResource(schema.Resource{
 // Проверьте err до вызова sdk.NewServer.
 ```
 
-Передайте `Registry`, `Access`, `Store`, `ServiceID`, `SchemaVersion`, `StatusTTL` и `KeyTTL` в `sdk.NewServer`. Вызывайте `Serve` с приватным Unix listener или `ServeTLS` с настройками TLS. Останавливайте сервер через `Stop`. Полный пример находится в `sdk/examples/demo-service`.
+Передайте `Registry`, `Access`, `Store`, `ServiceID`, `SchemaVersion`, `StatusTTL` и `KeyTTL` в `sdk.NewServer`. Затем подключите HTTP-вход из `github.com/Zubrium/crico/sdk/presentation`.
+
+```go
+core, err := sdk.NewServer(config)
+if err != nil {
+    return err
+}
+server, err := presentation.NewServer(core)
+if err != nil {
+    return err
+}
+// Вызовите server.Serve(listener) для приватного Unix-сокета.
+// Для TCP используйте server.ServeTLS(listener, tlsConfig).
+// При остановке вызовите server.Stop(ctx).
+```
+
+Пакет `github.com/Zubrium/crico/sdk/domain/schema` содержит схемы. `sdk/infrastructure` содержит тестовое хранилище `MemoryStore`. Для продукта реализуйте долговечный `sdk.Store`. Полный пример находится в `sdk/presentation/demo-service`.
 
 Для публикации новой версии подготовьте отдельный реестр и вызовите `UpdateRegistry` с новой версией. Текущие запросы завершаются на прежней схеме. Пока есть активные операции или неизвестные результаты, публикация отклоняется. Не вызывайте обновление из обработчиков запросов.
 
@@ -64,7 +80,9 @@ SDK создаёт отдельный идентификатор запроса 
 ## Библиотека CLI
 
 ```go
-engine := cli.Engine{Dir: "examples/basic"}
+// presentation импортируется из github.com/Zubrium/crico/cli/presentation.
+engine := presentation.NewEngine()
+engine.Dir = "examples/basic"
 plan, err := engine.Plan(ctx)
 if err != nil {
     return err
@@ -75,3 +93,5 @@ _ = plan
 `Engine.Apply` принимает план и явные подтверждения `cli.Approvals`. Проверяйте возвращённый `RunResult`. При `AwaitingApproval` следующий план сохранён в `NextPlan` и требует отдельного утверждения. Для проверки без записи используйте `Engine.Preflight`.
 
 `Engine` также предоставляет `SecretProviders`, `CredentialProviders`, `SecretDirs`, `FileDirs` и `MaxParallelism`. Дополнительные каталоги разрешают чтение файлов за пределами проекта. Передавайте минимальный набор разрешённых путей. Для обработки ошибок используйте `cli.DescribeError`, для восстановления запуска применяйте `Status` и `Resume`.
+
+Для подключения собственных источников используйте методы Engine `RegisterSecretProvider` и `RegisterCredentialProvider`. Проверяйте возвращённую ошибку при запуске. Повторная регистрация имени отклоняется. Неизвестный провайдер приводит к ошибке конфигурации `ConfigError`.

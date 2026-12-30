@@ -2,6 +2,8 @@ package integration
 
 import (
 	"context"
+	"github.com/Zubrium/crico/sdk/infrastructure"
+
 	"net"
 	"os"
 	"path/filepath"
@@ -9,9 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Zubrium/crico/cli"
-	"github.com/Zubrium/crico/sdk"
-	"github.com/Zubrium/crico/sdk/schema"
+	"github.com/Zubrium/crico/cli/application"
+	"github.com/Zubrium/crico/cli/presentation"
+	"github.com/Zubrium/crico/sdk/application"
+	"github.com/Zubrium/crico/sdk/domain/schema"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,7 +26,9 @@ func TestResourceLifecycleAndProtection(t *testing.T) {
 	var registry sdk.Registry
 	var writes atomic.Int32
 	write := func(_ context.Context, m sdk.Mutation) (sdk.MutationResult, error) {
-		writes.Add(1)
+		if writes.Add(1) == 1 {
+			return sdk.MutationResult{}, sdk.ErrUnknown
+		}
 		return sdk.MutationResult{Fields: m.Desired}, nil
 	}
 	require.NoError(t, registry.RegisterResource(schema.Resource{Type: "bucket", Fields: schema.Fields{
@@ -47,8 +52,11 @@ func TestResourceLifecycleAndProtection(t *testing.T) {
 			}}, nil
 		},
 	}))
-	server, err := sdk.NewServer(sdk.Config{ServiceID: "storage", SchemaVersion: "1", Registry: &registry,
-		Access: access{}, Store: &sdk.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour})
+	server, err := newSDKServer(sdk.Config{ServiceID: "storage", SchemaVersion: "1", Registry: &registry,
+		Reconciler: func(_ context.Context, _ sdk.Operation, p sdk.Pending) (sdk.Reconciliation, error) {
+			return sdk.Reconciliation{State: "succeeded", Result: sdk.MutationResult{Fields: p.Inputs}}, nil
+		},
+		Access: access{}, Store: &infrastructure.MemoryStore{}, StatusTTL: time.Hour, KeyTTL: time.Hour})
 	require.NoError(t, err)
 	l, err := net.Listen("unix", filepath.Join(dir, "service.sock"))
 	require.NoError(t, err)
@@ -62,7 +70,7 @@ func TestResourceLifecycleAndProtection(t *testing.T) {
 	resource := func(address, name, label, lifecycle string) string {
 		return "resource \"bucket\" \"" + address + "\" {\n service = \"storage\"\n name = \"" + name + "\"\n label = \"" + label + "\"\n " + lifecycle + "\n}\n"
 	}
-	e := cli.Engine{Dir: dir}
+	e := cli.Engine{Adapters: presentation.DefaultAdapters(), Dir: dir}
 	writeHCL(resource("a", "first", "one", ""))
 	_, err = e.Manifest(ctx, true)
 	require.NoError(t, err)
@@ -72,8 +80,26 @@ func TestResourceLifecycleAndProtection(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, p.Steps, 1)
 		require.Equal(t, change, p.Steps[0].Change)
-		_, err = e.Apply(ctx, p, approvals)
+		run, err := e.Apply(ctx, p, approvals)
+		if change != "create" {
+			require.NoError(t, err)
+			return
+		}
+		require.Error(t, err)
+		require.Equal(t, "unknown", run.Steps[0].State)
+		_, err = e.Resume(ctx, run.RunID, approvals)
+		require.Error(t, err)
+		require.EqualValues(t, 1, writes.Load())
+		op, err := server.Reconcile(ctx, run.Steps[0].OperationID)
 		require.NoError(t, err)
+		require.Equal(t, "succeeded", op.State)
+		status, err := e.Status(ctx, run.RunID)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", status.Steps[0].State)
+		resumed, err := e.Resume(ctx, run.RunID, approvals)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", resumed.States[0])
+		require.EqualValues(t, 1, writes.Load())
 	}
 	apply("create", cli.Approvals{Apply: true})
 	apply("noop", cli.Approvals{Apply: true})

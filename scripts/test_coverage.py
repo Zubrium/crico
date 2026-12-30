@@ -15,9 +15,9 @@ class Gate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             os.chdir(work)
             try:
-                for file in ("sdk/access.go", "cli/engine.go"):
-                    Path(file).parent.mkdir(exist_ok=True)
-                    Path(file).touch()
+                for file in ("sdk/application/access.go", "cli/application/engine.go"):
+                    Path(file).parent.mkdir(parents=True, exist_ok=True)
+                    Path(file).write_text("func sample() {}\n")
                 for normal, critical, failed in (
                     (80, 90, False), (79, 100, True), (100, 89, True),
                     (100, None, True),
@@ -25,7 +25,7 @@ class Gate(unittest.TestCase):
                     with self.subTest(normal=normal, critical=critical):
                         profile = Path("profile")
                         lines = ["mode: atomic"]
-                        for file, hits in (("cli/engine.go", normal), ("sdk/access.go", critical)):
+                        for file, hits in (("cli/application/engine.go", normal), ("sdk/application/access.go", critical)):
                             if hits is None:
                                 continue
                             lines.extend([f"{file}:1.1,2.1 {hits} 1",

@@ -4,6 +4,7 @@ export const russianNavigation = [
   {text: 'Команды', link: '/cli'},
   {text: 'Эксплуатация и CI', link: '/operations'},
   {text: 'Интеграция Go', link: '/sdk'},
+  {text: 'Архитектура', link: '/architecture'},
   {text: 'Справочник демосервиса', link: '/reference/generated/'},
   {text: 'Навыки для ИИ', link: '/skills'}
 ]
