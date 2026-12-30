@@ -1,0 +1,6 @@
+{
+  "name":"crico-workspace",
+  "private":true,
+  "scripts":{"docs":"vitepress build docs","docs:dev":"vitepress dev docs","validate":"openspec validate --all --strict"},
+  "devDependencies":{"@fission-ai/openspec":"2.5.0","vitepress":"1.6.4","ajv":"8.17.1"}
+}

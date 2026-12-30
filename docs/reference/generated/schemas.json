@@ -1,0 +1,93 @@
+{
+  "storage": {
+    "api_version": "1",
+    "service_id": "storage-01",
+    "schema_version": "1",
+    "resources": {
+      "bucket": {
+        "type": "bucket",
+        "description": "Хранилище объектов демонстрационного сервиса.",
+        "examples": [
+          "resource \"bucket\" \"assets\" {\n  service = \"storage\"\n  name    = \"shop-assets\"\n  public  = false\n}"
+        ],
+        "fields": {
+          "name": {
+            "type": "string",
+            "required": true
+          },
+          "public": {
+            "type": "bool",
+            "required": false
+          }
+        },
+        "outputs": {
+          "url": {
+            "type": "string",
+            "required": false
+          }
+        },
+        "preflight": true,
+        "operations": [
+          "create",
+          "update",
+          "delete"
+        ],
+        "rollback": [
+          "create"
+        ]
+      }
+    },
+    "actions": {
+      "restart": {
+        "type": "restart",
+        "fields": {
+          "target": {
+            "type": "string",
+            "required": true
+          }
+        }
+      }
+    },
+    "functions": {
+      "normalize": {
+        "name": "normalize",
+        "parameters": [
+          {
+            "name": "value",
+            "field": {
+              "type": "string",
+              "required": false
+            }
+          }
+        ],
+        "result": {
+          "type": "string",
+          "required": false
+        }
+      }
+    },
+    "data_sources": {
+      "region": {
+        "type": "region",
+        "fields": {
+          "name": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "outputs": {
+          "id": {
+            "type": "string",
+            "required": true
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "apply": true,
+      "files": false,
+      "plan": true
+    },
+    "max_parallelism": 4
+  }
+}

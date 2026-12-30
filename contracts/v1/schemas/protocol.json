@@ -1,0 +1,4291 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "field": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "bool",
+            "number",
+            "list",
+            "map",
+            "object",
+            "file"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "requires_replace": {
+          "type": "boolean"
+        },
+        "has_default": {
+          "type": "boolean"
+        },
+        "default": {},
+        "element": {
+          "$ref": "#/definitions/field"
+        },
+        "fields": {
+          "$ref": "#/definitions/fields"
+        }
+      },
+      "required": [
+        "type",
+        "required"
+      ],
+      "additionalProperties": true
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/field"
+      }
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fields": {
+          "$ref": "#/definitions/fields"
+        },
+        "outputs": {
+          "$ref": "#/definitions/fields"
+        },
+        "preflight": {
+          "type": "boolean"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rollback": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "replacement_order": {
+          "type": "string"
+        },
+        "blocks": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "type",
+        "fields"
+      ],
+      "additionalProperties": true
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fields": {
+          "type": "object"
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        }
+      },
+      "required": [
+        "project_id",
+        "address",
+        "resource_key",
+        "revision",
+        "fields"
+      ],
+      "additionalProperties": true
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "running",
+            "cancel_requested",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "unknown"
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/binding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rollback_ref": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation_id",
+        "state"
+      ],
+      "additionalProperties": true
+    },
+    "ref": {
+      "type": "object",
+      "properties": {
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resource_key": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "service_id",
+        "resource_key"
+      ],
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "category": {
+              "type": "string"
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "recommendation": {
+              "type": "string"
+            },
+            "context": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "code",
+            "category",
+            "retryable",
+            "recommendation"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "data"
+      ],
+      "additionalProperties": true
+    },
+    "discovery": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_parallelism": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "atomic_group_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "atomic_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "batch_group_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "batch_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "event_types": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fields": {
+                "$ref": "#/definitions/fields"
+              }
+            },
+            "required": [
+              "type",
+              "version",
+              "fields"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/resource"
+          }
+        },
+        "actions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/resource"
+          }
+        },
+        "data_sources": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/resource"
+          }
+        },
+        "functions": {
+          "type": "object"
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "boolean"
+            },
+            "apply": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "plan",
+            "apply"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "max_parallelism",
+        "resources",
+        "capabilities"
+      ],
+      "additionalProperties": true
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "change": {
+          "enum": [
+            "create",
+            "noop",
+            "update",
+            "delete",
+            "move",
+            "replace",
+            "action",
+            "binding_update",
+            "adopt"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "diff": {
+          "type": "object"
+        },
+        "outputs": {
+          "type": "object"
+        },
+        "secret_bindings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "effective_fields": {
+          "type": "object"
+        },
+        "replacement_order": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "expected_revision"
+      ],
+      "additionalProperties": true
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/binding"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "additionalProperties": true
+    },
+    "request_discovery": {
+      "type": "object",
+      "properties": {
+        "api_versions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "api_versions"
+      ],
+      "additionalProperties": false
+    },
+    "result_discovery": {
+      "$ref": "#/definitions/discovery"
+    },
+    "request_changes_plan": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "desired"
+      ],
+      "additionalProperties": false
+    },
+    "result_changes_plan": {
+      "$ref": "#/definitions/plan"
+    },
+    "request_changes_apply": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "run_id",
+        "step_id",
+        "idempotency_key",
+        "change"
+      ],
+      "additionalProperties": false
+    },
+    "result_changes_apply": {
+      "$ref": "#/definitions/operation"
+    },
+    "request_changes_apply_group": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "run_id",
+        "group_id",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "result_changes_apply_group": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/operation"
+          }
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "additionalProperties": true
+    },
+    "request_changes_apply_batch": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "run_id",
+        "group_id",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "result_changes_apply_batch": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/operation"
+          }
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "additionalProperties": true
+    },
+    "request_changes_prepare": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "run_id",
+        "step_id",
+        "idempotency_key",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "result_changes_prepare": {
+      "type": "object",
+      "properties": {
+        "tickets": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "tickets"
+      ],
+      "additionalProperties": true
+    },
+    "request_changes_preflight": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "change"
+      ],
+      "additionalProperties": false
+    },
+    "result_changes_preflight": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "passed",
+            "failed",
+            "unchecked"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": true
+    },
+    "request_resources_list": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id"
+      ],
+      "additionalProperties": false
+    },
+    "result_resources_list": {
+      "$ref": "#/definitions/page"
+    },
+    "request_resources_read": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "resource_key"
+      ],
+      "additionalProperties": false
+    },
+    "result_resources_read": {
+      "type": "object"
+    },
+    "request_resources_drift": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "resource_key"
+      ],
+      "additionalProperties": false
+    },
+    "result_resources_drift": {
+      "type": "object"
+    },
+    "request_resources_adopt": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "resource_key",
+        "revision",
+        "run_id",
+        "step_id",
+        "idempotency_key"
+      ],
+      "additionalProperties": false
+    },
+    "result_resources_adopt": {
+      "$ref": "#/definitions/operation"
+    },
+    "request_resources_export": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "resource_key"
+      ],
+      "additionalProperties": false
+    },
+    "result_resources_export": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "additionalProperties": true
+    },
+    "request_operations_status": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id"
+      ],
+      "additionalProperties": false
+    },
+    "result_operations_status": {
+      "$ref": "#/definitions/operation"
+    },
+    "request_operations_list": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "run_id"
+      ],
+      "additionalProperties": false
+    },
+    "result_operations_list": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/operation"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items",
+        "complete"
+      ],
+      "additionalProperties": true
+    },
+    "request_operations_cancel": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "operation_id"
+      ],
+      "additionalProperties": false
+    },
+    "result_operations_cancel": {
+      "$ref": "#/definitions/operation"
+    },
+    "request_outputs_read": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "resource_key",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "result_outputs_read": {
+      "type": "object",
+      "properties": {
+        "value": {},
+        "type": {
+          "type": "string"
+        },
+        "sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value",
+        "type",
+        "sensitive"
+      ],
+      "additionalProperties": true
+    },
+    "request_functions_call": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "name",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "result_functions_call": {
+      "type": "object",
+      "properties": {
+        "value": {},
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "request_data_read": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "type",
+        "arguments"
+      ],
+      "additionalProperties": false
+    },
+    "result_data_read": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object"
+        },
+        "sensitive_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "revision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "values",
+        "sensitive_paths",
+        "revision"
+      ],
+      "additionalProperties": true
+    },
+    "request_rollback_plan": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "source_run_id",
+        "source_operation_id",
+        "rollback_ref"
+      ],
+      "additionalProperties": false
+    },
+    "result_rollback_plan": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "change": {
+          "enum": [
+            "rollback",
+            "completed"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "available",
+        "change"
+      ],
+      "additionalProperties": true
+    },
+    "request_secrets_bind": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "address",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "result_secrets_bind": {
+      "type": "object",
+      "properties": {
+        "bindings": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "bindings"
+      ],
+      "additionalProperties": true
+    },
+    "request_migrations_list": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "from_version",
+        "to_version"
+      ],
+      "additionalProperties": false
+    },
+    "result_migrations_list": {
+      "type": "object",
+      "properties": {
+        "migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "from_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "renames": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "from_version",
+              "to_version",
+              "renames"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "migrations"
+      ],
+      "additionalProperties": true
+    },
+    "request_events_dead_letters": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id"
+      ],
+      "additionalProperties": false
+    },
+    "result_events_dead_letters": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "additionalProperties": true
+    },
+    "request_events_redrive": {
+      "type": "object",
+      "properties": {
+        "api_version": {
+          "const": "1"
+        },
+        "service_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "resource_key": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change": {
+          "type": "string"
+        },
+        "operation_id": {
+          "type": "string"
+        },
+        "subscriber_id": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        },
+        "recipient_service_id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "source_operation_id": {
+          "type": "string"
+        },
+        "rollback_ref": {
+          "type": "string"
+        },
+        "from_version": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "arguments": {
+          "type": "object"
+        },
+        "args": {
+          "type": "array",
+          "items": {}
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "secret_bindings": {
+          "type": "object"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ref"
+          }
+        },
+        "prevent_destroy": {
+          "type": "boolean"
+        },
+        "protect_set": {
+          "type": "boolean"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "desired": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "object"
+            },
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "api_version",
+        "service_id",
+        "schema_version",
+        "project_id",
+        "subscriber_id",
+        "event_id",
+        "generation"
+      ],
+      "additionalProperties": false
+    },
+    "result_events_redrive": {
+      "type": "object"
+    }
+  }
+}

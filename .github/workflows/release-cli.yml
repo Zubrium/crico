@@ -1,0 +1,136 @@
+name: Crico CLI release
+on:
+  push:
+    tags: ['cli/v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semantic version without v
+        required: true
+      publish:
+        description: Publish GitHub release and container
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: cli/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts && make check
+      - id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then version="${GITHUB_REF_NAME#cli/v}"; fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+      - run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.3
+      - env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: python3 scripts/package.py --version "$VERSION" --component cli --nfpm
+      - env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          python3 scripts/verify-release.py dist/release "SHA256SUMS-cli-$VERSION"
+          test "$(dist/release/binaries/linux-amd64/crico --version)" = "crico version $VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-packages
+          path: |
+            dist/release/*.tar.gz
+            dist/release/*.zip
+            dist/release/*.deb
+            dist/release/*.rpm
+            dist/release/*.rb
+            dist/release/SHA256SUMS-*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-binaries
+          path: dist/release/binaries/windows-*/crico.exe
+  msi:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-binaries
+          path: binaries
+      - run: dotnet tool install --global wix --version 5.0.2
+      - name: Build Windows installers
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $msiVersion = $env:VERSION.Split('-')[0]
+          New-Item -ItemType Directory -Force output | Out-Null
+          foreach ($pair in @(@("amd64","x64"), @("arm64","arm64"))) {
+            $binary = (Resolve-Path "binaries/windows-$($pair[0])/crico.exe").Path
+            wix build packaging/msi/crico.wxs -arch $pair[1] -d "Version=$msiVersion" -d "BinaryPath=$binary" -d "LicensePath=$((Resolve-Path LICENSE).Path)" -o "output/crico-$env:VERSION-windows-$($pair[0]).msi"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $hashes = @(Get-ChildItem output/*.msi | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" })
+          [IO.File]::WriteAllText("$PWD/output/SHA256SUMS-msi.txt", ($hashes -join "`n") + "`n")
+          $installer = (Resolve-Path "output/crico-$env:VERSION-windows-amd64.msi").Path
+          $process = Start-Process msiexec.exe -ArgumentList @("/i", "`"$installer`"", "/qn", "/norestart") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "MSI installation failed: $($process.ExitCode)" }
+          $result = & "$env:ProgramFiles/Crico/crico.exe" --version
+          if ($result -ne "crico version $env:VERSION") { throw "Unexpected CLI version: $result" }
+          $process = Start-Process msiexec.exe -ArgumentList @("/x", "`"$installer`"", "/qn", "/norestart") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "MSI removal failed: $($process.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-msi
+          path: output/*
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' || inputs.publish
+    needs: [build, msi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-packages
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-msi
+          path: release
+      - name: Verify checksums
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python3 scripts/verify-release.py release "SHA256SUMS-cli-$VERSION"
+          cd release
+          sha256sum -c SHA256SUMS-msi.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: gh release create "cli/v$VERSION" release/* --target "$GITHUB_SHA" --title "Crico CLI $VERSION" --notes "Crico CLI $VERSION"
+      - name: Publish container
+        env:
+          TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f packaging/Dockerfile --build-arg "VERSION=$VERSION" -t "ghcr.io/zubrium/crico:$VERSION" .
+          docker push "ghcr.io/zubrium/crico:$VERSION"

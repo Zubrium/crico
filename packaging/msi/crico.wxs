@@ -1,0 +1,18 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Crico" Manufacturer="Zubrium" Version="$(var.Version)" UpgradeCode="D9AF05F1-11B1-47C4-B98D-73D0F5A0F93A" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Crico is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Crico">
+        <Component Id="CricoBinary" Guid="*">
+          <File Id="CricoExe" Source="$(var.BinaryPath)" KeyPath="yes" />
+          <Environment Id="CricoPath" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="last" System="yes" />
+        </Component>
+        <Component Id="CricoLicense" Guid="*">
+          <File Id="CricoLicenseFile" Source="$(var.LicensePath)" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main" Title="Crico" Level="1"><ComponentRef Id="CricoBinary" /><ComponentRef Id="CricoLicense" /></Feature>
+  </Package>
+</Wix>

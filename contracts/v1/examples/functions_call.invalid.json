@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "method": "functions.call",
+  "params": {
+    "api_version": "1",
+    "service_id": "storage-01",
+    "schema_version": "1",
+    "project_id": "shop",
+    "name": "normalize"
+  }
+}

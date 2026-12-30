@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "change": "create",
+    "expected_revision": null,
+    "resource_key": "",
+    "diff": {},
+    "outputs": {},
+    "secret_bindings": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "method": "rollback.plan",
+  "params": {
+    "api_version": "1",
+    "service_id": "storage-01",
+    "schema_version": "1",
+    "project_id": "shop",
+    "address": "bucket.assets",
+    "source_run_id": "run",
+    "source_operation_id": "op",
+    "rollback_ref": "ref"
+  }
+}

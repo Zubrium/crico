@@ -1,0 +1,30 @@
+name: Crico bootstrap packages
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: |
+            cli/go.sum
+            sdk/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: make release VERSION="0.0.0-dev.${{ github.sha }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crico-cli-and-skills
+          path: |
+            dist/release/*.tar.gz
+            dist/release/*.zip
+            dist/release/*.rb
+            dist/release/SHA256SUMS-*
+          if-no-files-found: error

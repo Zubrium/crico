@@ -1,0 +1,25 @@
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": {
+    "api_version": "1",
+    "service_id": "storage-01",
+    "schema_version": "1",
+    "max_parallelism": 1,
+    "resources": {
+      "bucket": {
+        "type": "bucket",
+        "fields": {
+          "name": {
+            "type": "string",
+            "required": true
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "plan": true,
+      "apply": false
+    }
+  }
+}

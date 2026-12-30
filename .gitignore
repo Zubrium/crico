@@ -1,2 +1,15 @@
 .DS_Store
 .openidea/
+/bin/
+/dist/
+.crico/
+*.sock
+coverage.out
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+.env
+.env.*
+
+__pycache__/
+*.pyc
