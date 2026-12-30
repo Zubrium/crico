@@ -40,6 +40,9 @@ jobs:
       - run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.3
       - env:
           VERSION: ${{ steps.version.outputs.value }}
+        run: python3 scripts/test-go-install.py --version "$VERSION"
+      - env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: python3 scripts/package.py --version "$VERSION" --component cli --nfpm
       - env:
           VERSION: ${{ steps.version.outputs.value }}
@@ -126,9 +129,42 @@ jobs:
           name: windows-msi
           path: output/*
           if-no-files-found: error
+  homebrew:
+    needs: build
+    runs-on: macos-latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-packages
+          path: release
+      - name: Install formula from local release
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python3 -m http.server 18743 --bind 127.0.0.1 --directory release > /tmp/crico-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          brew tap-new --no-git crico/test
+          formula="$(brew --repository crico/test)/Formula/crico.rb"
+          mkdir -p "$(dirname "$formula")"
+          python3 - "$formula" <<'PY'
+          import re, sys
+          from pathlib import Path
+          source = Path("release/crico.rb").read_text()
+          source, count = re.subn(r"https://github.com/Zubrium/crico/releases/download/[^/]+/", "http://127.0.0.1:18743/", source)
+          if count != 4:
+              raise ValueError("unexpected formula URLs")
+          Path(sys.argv[1]).write_text(source)
+          PY
+          brew install --formula crico/test/crico
+          test "$(crico --version)" = "crico version $VERSION"
+          brew uninstall crico/test/crico
   publish:
     if: github.event_name == 'push' || inputs.publish
-    needs: [build, msi]
+    needs: [build, msi, homebrew]
     runs-on: ubuntu-latest
     permissions:
       contents: write
