@@ -17,7 +17,7 @@ func TestLoad(t *testing.T) {
 	write("crico.yaml", "services: {storage: {socket: demo.sock}}")
 	_, err = Load(d)
 	require.Error(t, err)
-	h, err := os.ReadFile("../../../examples/basic/main.hcl")
+	h, err := os.ReadFile("testdata/main.hcl")
 	require.NoError(t, err)
 	write("main.hcl", string(h))
 	write("ignored.txt", "")

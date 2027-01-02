@@ -96,7 +96,7 @@ def main():
     parser.add_argument("--component", choices=("cli","skills","all"), default="all")
     parser.add_argument("--platform", action="append", choices=PLATFORMS)
     parser.add_argument("--nfpm", action="store_true")
-    parser.add_argument("--skill", action="append", choices=("crico-cli","crico-sdk"))
+    parser.add_argument("--skill", action="append", choices=("crico-cli",))
     parser.add_argument("--out", default="dist/release")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?|dev", args.version):
@@ -107,7 +107,7 @@ def main():
     if args.component in ("cli","all"):
         paths += cli(args.version, out, args.platform or PLATFORMS, args.nfpm)
     if args.component in ("skills","all"):
-        paths += skills(args.version, out, args.skill or ["crico-cli","crico-sdk"])
+        paths += skills(args.version, out, args.skill or ["crico-cli"])
     checksum = out / f"SHA256SUMS-{args.component}-{args.version}"
     checksum.write_text("".join(f"{digest(p)}  {p.name}\n" for p in sorted(paths)))
     for p in paths:

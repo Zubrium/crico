@@ -14,7 +14,7 @@ import (
 )
 
 func TestRPCFixturePairs(t *testing.T) {
-	files, err := filepath.Glob("../../../contracts/v1/examples/*.request.json")
+	files, err := filepath.Glob("testdata/*.request.json")
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
 	dir, err := os.MkdirTemp("/tmp", "crico-rpc-")

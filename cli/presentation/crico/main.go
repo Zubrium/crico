@@ -2,23 +2,30 @@ package main
 
 import (
 	"context"
-	"github.com/Zubrium/crico/cli/presentation/command"
+	"fmt"
 	"os"
 	"os/signal"
 	"runtime/debug"
 	"strings"
+
+	"github.com/Zubrium/crico/cli/presentation/corecommand"
 )
 
 var version = "dev"
 
 func main() {
-	if version == "dev" {
-		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
-			version = strings.TrimPrefix(info.Main.Version, "v")
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		v := version
+		if v == "dev" {
+			if info, ok := debug.ReadBuildInfo(); ok && strings.HasPrefix(info.Main.Version, "v") {
+				v = strings.TrimPrefix(info.Main.Version, "v")
+			}
 		}
+		fmt.Println("crico version " + v)
+		return
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	code := command.Run(ctx, os.Args[1:], os.Stdout, os.Stderr, version)
+	code := corecommand.Run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)
 }

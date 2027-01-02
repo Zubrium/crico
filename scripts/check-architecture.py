@@ -16,7 +16,7 @@ ALLOWED = {
 
 def main():
     errors = []
-    for module in ("sdk", "cli"):
+    for module in ("cli",):
         root = ROOT / module
         for path in root.glob("*.go"):
             errors.append(f"Go file in module root: {path.relative_to(ROOT)}")

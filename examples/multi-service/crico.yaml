@@ -1,3 +1,0 @@
-services:
-  origin: {socket: origin.sock}
-  edge: {socket: edge.sock}

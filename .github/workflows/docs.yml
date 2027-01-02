@@ -13,9 +13,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-          cache-dependency-path: |
-            cli/go.sum
-            sdk/go.sum
+          cache-dependency-path: cli/go.sum
       - run: npm ci --ignore-scripts && make check
       - uses: actions/upload-pages-artifact@v3
         with:

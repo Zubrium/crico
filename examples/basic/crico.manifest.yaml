@@ -1,5 +1,0 @@
-format_version: "1"
-project_id: shop
-services:
-  - name: storage
-    service_id: storage-01

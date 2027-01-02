@@ -2,6 +2,7 @@
 package testservice
 
 import (
+	"embed"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -10,7 +11,10 @@ import (
 	"testing"
 )
 
-func Start(t *testing.T, root string) string {
+//go:embed testdata/*
+var fixtures embed.FS
+
+func Start(t *testing.T, _ string) string {
 	t.Helper()
 	dir, err := os.MkdirTemp("/tmp", "crico-test-")
 	if err != nil {
@@ -18,7 +22,7 @@ func Start(t *testing.T, root string) string {
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
 	for _, name := range []string{"main.hcl", "crico.yaml"} {
-		b, err := os.ReadFile(filepath.Join(root, "examples/basic", name))
+		b, err := fixtures.ReadFile("testdata/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,7 +30,7 @@ func Start(t *testing.T, root string) string {
 			t.Fatal(err)
 		}
 	}
-	plan, err := os.ReadFile(filepath.Join(root, "contracts/v1/examples/plan.response.json"))
+	plan, err := fixtures.ReadFile("testdata/plan.response.json")
 	if err != nil {
 		t.Fatal(err)
 	}

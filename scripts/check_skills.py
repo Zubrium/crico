@@ -3,8 +3,7 @@ import re
 from pathlib import Path
 
 REQUIRED = {
-    "crico-cli": ("plan --output json", "deferred", "awaiting_approval", "status --run", "unknown", "явн"),
-    "crico-sdk": ("AccessProvider", "Store", "discovery", "OperationID", "event_id", "SDD", "утверждения"),
+    "crico-cli": ("describe", "plan", "apply", "operation", "unknown", "секрет"),
 }
 
 

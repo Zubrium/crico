@@ -22,11 +22,11 @@ def main():
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", args.version):
         parser.error("invalid semantic version")
     version = "v" + args.version
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "sdk", "cli"], cwd=ROOT).decode().split("\0")
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "cli"], cwd=ROOT).decode().split("\0")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         proxy = root / "proxy"
-        for component in ("sdk", "cli"):
+        for component in ("cli",):
             module = f"github.com/Zubrium/crico/{component}"
             directory = proxy / escape_module(module) / "@v"
             directory.mkdir(parents=True)
@@ -40,7 +40,6 @@ def main():
                         archive.write(path, f"{module}@{version}/{path.relative_to(source).as_posix()}")
         env = dict(os.environ, GOWORK="off", GOSUMDB="off", GOPROXY=proxy.as_uri() + ",https://proxy.golang.org",
                    GOBIN=str(root / "bin"), GOMODCACHE=str(root / "modcache"))
-        subprocess.run(["go", "mod", "download", "github.com/Zubrium/crico/sdk@" + version], cwd=root, env=env, check=True)
         subprocess.run(["go", "install", "github.com/Zubrium/crico/cli/presentation/crico@" + version], cwd=root, env=env, check=True)
         binary = root / "bin" / ("crico.exe" if os.name == "nt" else "crico")
         result = subprocess.check_output([binary, "--version"], text=True).strip()

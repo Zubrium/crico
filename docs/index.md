@@ -2,13 +2,13 @@
 layout: home
 hero:
   name: Crico
-  text: Проверка HCL для сервисов на Go
-  tagline: Подключите локальный сервис, проверьте его схему и получите план изменений до записи.
+  text: Конфигурация продуктов Core через HCL
+  tagline: Получайте схемы, проверяйте планы и применяйте ресурсы с учётом зависимостей.
   actions:
     - theme: brand
       text: Первый проект
       link: /guide
     - theme: alt
-      text: Встроить SDK
-      link: /sdk
+      text: Команды
+      link: /cli
 ---
