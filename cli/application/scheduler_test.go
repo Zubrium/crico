@@ -28,6 +28,8 @@ service "alias" { schema_version = "1" }
 	l, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	var mu sync.Mutex
+	var overlap sync.Once
+	bothStarted := make(chan struct{})
 	active, peak := 0, 0
 	var applied []string
 	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,8 +53,14 @@ service "alias" { schema_version = "1" }
 				peak = active
 			}
 			applied = append(applied, address)
+			if active == 2 {
+				overlap.Do(func() { close(bothStarted) })
+			}
 			mu.Unlock()
-			time.Sleep(30 * time.Millisecond)
+			select {
+			case <-bothStarted:
+			case <-time.After(2 * time.Second):
+			}
 			mu.Lock()
 			active--
 			mu.Unlock()
