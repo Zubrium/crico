@@ -12,7 +12,6 @@ import (
 	"time"
 
 	config "github.com/Zubrium/crico/cli/domain"
-	transport "github.com/Zubrium/crico/cli/domain"
 )
 
 type binding struct {
@@ -255,7 +254,7 @@ func (e Engine) Resume(ctx context.Context, id string, approvals Approvals) (Run
 	if err != nil {
 		return RunResult{}, err
 	}
-	if json.Unmarshal(b, &j) != nil || j.Version != "1" || j.RunID != id || j.Wave != len(j.History) || len(j.States) != len(j.Plan.Steps) {
+	if json.Unmarshal(b, &j) != nil || j.Version != "1" || j.RunID != id || j.Wave != len(j.History) || len(j.States) != len(j.Plan.Steps) || !validJournalStates(j.States) {
 		return RunResult{}, errors.New("invalid journal")
 	}
 	if err = approve(j.Plan, approvals); err != nil {
@@ -397,22 +396,27 @@ func (e Engine) remoteStep(ctx context.Context, c config.Config, j journal, i in
 	status := common(s, j.Plan.Project)
 	status["idempotency_key"] = key
 	var op operation
-	if method == "" {
+	if method != "" {
+		if err := e.uploadFiles(ctx, c, s, j.Plan.Project, step, params); err != nil {
+			return op, err
+		}
+		err := e.call(ctx, c, step.Service, method, params, &op)
+		if detail, denied := submissionRejected(err); denied {
+			return operation{State: "failed", Failure: detail.Code, FailureDetails: detail}, nil
+		}
+		if err != nil || !validRemoteOperation(op) {
+			// A failed or malformed reply cannot establish whether the write
+			// happened. Discard partial decoding before looking up the key.
+			op = operation{}
+		}
+	}
+	if op.ID == "" {
 		if err := e.call(ctx, c, step.Service, "operations.status", status, &op); err != nil {
-			return op, err
+			return op, fmt.Errorf("submission outcome requires reconciliation: %w", err)
 		}
-	} else if err := e.uploadFiles(ctx, c, s, j.Plan.Project, step, params); err != nil {
-		return op, err
-	} else if err := e.call(ctx, c, step.Service, method, params, &op); err != nil {
-		var rpc *transport.RPCError
-		if errors.As(err, &rpc) {
-			op.State, op.Failure = "failed", rpc.Code
-			return op, nil
-		}
-		// An interrupted response may have been accepted. Query by key.
-		if err = e.call(ctx, c, step.Service, "operations.status", status, &op); err != nil {
-			return op, err
-		}
+	}
+	if !validRemoteOperation(op) {
+		return op, fmt.Errorf("invalid operation status; outcome requires reconciliation")
 	}
 	for op.State == "running" || op.State == "cancel_requested" {
 		select {
@@ -422,21 +426,22 @@ func (e Engine) remoteStep(ctx context.Context, c config.Config, j journal, i in
 		}
 		status = common(s, j.Plan.Project)
 		status["operation_id"] = op.ID
-		if err := e.call(ctx, c, step.Service, "operations.status", status, &op); err != nil {
+		var next operation
+		if err := e.call(ctx, c, step.Service, "operations.status", status, &next); err != nil {
 			return op, err
 		}
+		if !validRemoteOperation(next) || next.ID != op.ID {
+			return op, fmt.Errorf("invalid operation status; outcome requires reconciliation")
+		}
+		op = next
 	}
 	return op, nil
 }
 
 func (e Engine) execute(ctx context.Context, path string, j journal) (RunResult, error) {
 	result := func() RunResult { return runResult(j) }
-	for _, state := range j.States {
-		switch state {
-		case "pending", "submitted", "failed", "cancelled", "succeeded", "unknown", "blocked", "deferred":
-		default:
-			return result(), errors.New("invalid journal state")
-		}
+	if !validJournalStates(j.States) {
+		return result(), errors.New("invalid journal state")
 	}
 	c, err := e.load()
 	if err != nil {
@@ -656,7 +661,7 @@ func (e Engine) Continue(ctx context.Context, id string, plan Report, approvals 
 		return empty, err
 	}
 	var j journal
-	if json.Unmarshal(data, &j) != nil || j.Version != "1" || j.RunID != id || len(j.States) != len(j.Plan.Steps) || j.Wave != len(j.History) || j.Next == nil {
+	if json.Unmarshal(data, &j) != nil || j.Version != "1" || j.RunID != id || len(j.States) != len(j.Plan.Steps) || !validJournalStates(j.States) || j.Wave != len(j.History) || j.Next == nil {
 		return empty, errors.New("run has no pending approval")
 	}
 	if !sameJSON(plan, *j.Next) {

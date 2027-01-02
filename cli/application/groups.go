@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	config "github.com/Zubrium/crico/cli/domain"
-	transport "github.com/Zubrium/crico/cli/domain"
 )
 
 type ChangeGroup struct {
@@ -222,17 +221,14 @@ func (e Engine) executeReadyGroup(ctx context.Context, c config.Config, path str
 			method = "changes.apply_batch"
 		}
 		err := e.call(ctx, c, group.Service, method, p, &reply)
-		if err != nil {
-			var rpc *transport.RPCError
-			if errors.As(err, &rpc) {
-				for _, i := range indices {
-					j.States[i] = "failed"
-					recordOutcome(j, j.Plan.Steps[i].Address, operation{State: "failed", Failure: rpc.Code})
-				}
-				return true, e.writeJournal(path, *j)
+		if detail, denied := submissionDenied(err); denied {
+			for _, i := range indices {
+				j.States[i] = "failed"
+				recordOutcome(j, j.Plan.Steps[i].Address, operation{State: "failed", Failure: detail.Code, FailureDetails: detail})
 			}
-			// A lost response is reconciled using the same keys below.
+			return true, e.writeJournal(path, *j)
 		}
+		// All other errors are reconciled using the original keys below.
 		for _, i := range indices {
 			op, err := e.remoteStep(ctx, c, *j, i, nil, "")
 			if err != nil {

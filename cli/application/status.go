@@ -20,7 +20,7 @@ func (e Engine) Status(ctx context.Context, id string) (RunResult, error) {
 		return out, err
 	}
 	var j journal
-	if json.Unmarshal(data, &j) != nil || j.Version != "1" || j.RunID != id || j.Wave != len(j.History) || len(j.States) != len(j.Plan.Steps) {
+	if json.Unmarshal(data, &j) != nil || j.Version != "1" || j.RunID != id || j.Wave != len(j.History) || len(j.States) != len(j.Plan.Steps) || !validJournalStates(j.States) {
 		return out, fmt.Errorf("invalid journal")
 	}
 	out = runResult(j)
@@ -47,6 +47,10 @@ func (e Engine) Status(ctx context.Context, id string) (RunResult, error) {
 			out.States[i], out.Steps[i].State = "unknown", "unknown"
 			return out, fmt.Errorf("outcome unknown: %w", err)
 		}
+		if !validRemoteOperation(op) {
+			out.States[i], out.Steps[i].State = "unknown", "unknown"
+			return out, fmt.Errorf("invalid operation status; outcome requires reconciliation")
+		}
 		out.States[i] = op.State
 		out.Steps[i].Phases, out.Steps[i].FailureDetails = op.Phases, op.FailureDetails
 		out.Steps[i].State, out.Steps[i].OperationID, out.Steps[i].Failure = op.State, op.ID, op.Failure
@@ -68,6 +72,9 @@ func (e Engine) verifyCompleted(ctx context.Context, c config.Config, j journal)
 			var op operation
 			if err := e.call(ctx, c, s.Service, "operations.status", args, &op); err != nil {
 				return fmt.Errorf("cannot verify completed step %s: %w", s.Address, err)
+			}
+			if !validRemoteOperation(op) {
+				return fmt.Errorf("invalid status for %s; outcome requires reconciliation", s.Address)
 			}
 			if op.State != "succeeded" {
 				return fmt.Errorf("step %s is %s", s.Address, op.State)

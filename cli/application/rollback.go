@@ -22,7 +22,7 @@ func (e Engine) RollbackPlan(ctx context.Context, id string) (Report, error) {
 		return r, err
 	}
 	var j journal
-	if json.Unmarshal(b, &j) != nil || j.Version != "1" || j.RunID != id || j.Wave != len(j.History) || len(j.States) != len(j.Plan.Steps) {
+	if json.Unmarshal(b, &j) != nil || j.Version != "1" || j.RunID != id || j.Wave != len(j.History) || len(j.States) != len(j.Plan.Steps) || !validJournalStates(j.States) {
 		return r, fmt.Errorf("invalid journal")
 	}
 	c, current, err := e.discover(ctx)
@@ -65,6 +65,9 @@ func (e Engine) RollbackPlan(ctx context.Context, id string) (Report, error) {
 				return r, fmt.Errorf("cannot verify source %s: %w", s.Address, err)
 			}
 			op.ID, op.State, op.RollbackRef = details.ID, details.State, details.RollbackRef
+			if !validRemoteOperation(op) {
+				return r, fmt.Errorf("invalid operation status for %s", s.Address)
+			}
 			if op.State == "failed" || op.State == "cancelled" {
 				continue
 			}
